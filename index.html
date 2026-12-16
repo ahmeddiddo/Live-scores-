@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Scores — Premier League · Champions League · La Liga</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#141e33;--line:#26334f;--txt:#eef2f9;--mut:#93a3bd;--acc:#2ee06f;--gold:#ffc94d}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:20px 16px 8px;max-width:760px;margin:auto}h1{margin:0;font-size:26px}.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.bar{max-width:760px;margin:auto;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+button.on{background:var(--acc);color:#06220f;border-color:var(--acc);font-weight:700}input{flex:1;min-width:140px;border-radius:12px}
+main{max-width:760px;margin:auto;padding:6px 16px 40px}h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 8px}
+.match{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;align-items:center;gap:10px}
+.teams{flex:1;min-width:0}.team{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.team b{font-variant-numeric:tabular-nums}
+.meta{width:92px;text-align:right;color:var(--mut);font-size:12px}.live{color:var(--acc);font-weight:800}.star{background:none;border:0;font-size:20px;padding:4px;color:var(--mut)}.star.on{color:var(--gold);background:none}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:728px;margin:auto;background:#12351f;border:1px solid var(--acc);border-radius:14px;padding:14px;display:none;z-index:9}
+.note{color:var(--mut);font-size:12px;max-width:760px;margin:auto;padding:0 16px 30px}
+</style></head><body>
+<header><h1>⚽ Live Scores</h1><div class="sub">Premier League · Champions League · La Liga — times in your local timezone. <span id="updated"></span></div></header>
+<div class="bar" id="filters"></div>
+<div class="bar"><input id="q" type="search" placeholder="Search a team…">
+<button id="notify">🔔 Enable goal alerts</button><button id="following">⭐ Following</button></div>
+<main id="list">Loading scores…</main>
+<p class="note">Star a match to follow it. While this page stays open it checks every 30 seconds and alerts you for kick-off, goals, half-time and full time. Alerts can't arrive after you close the page.</p>
+<div id="toast"></div>
+<script>
+const LEAGUES=[['all','All'],['eng.1','Premier League'],['uefa.champions','Champions League'],['esp.1','La Liga']];
+const NAMES=Object.fromEntries(LEAGUES);
+let filter='all',onlyFollowing=false,matches=new Map(),prev=new Map();
+let followed=new Set(JSON.parse(localStorage.getItem('followed')||'[]'));
+const $=id=>document.getElementById(id);
+function dayStr(d){return d.toISOString().slice(0,10).replaceAll('-','')}
+async function fetchDay(league,date){
+  const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${date}&limit=100`);
+  if(!r.ok)return[];const j=await r.json();
+  return (j.events||[]).map(e=>({...e,league}));
+}
+async function load(initial){
+  const days=[];const now=new Date();
+  if(initial){for(let i=-3;i<=7;i++){const d=new Date(now);d.setDate(d.getDate()+i);days.push(dayStr(d))}}
+  else{days.push(dayStr(now));const y=new Date(now);y.setDate(y.getDate()-1);days.push(dayStr(y))}
+  const jobs=[];for(const l of LEAGUES.slice(1))for(const d of days)jobs.push(fetchDay(l[0],d).catch(()=>[]));
+  const all=(await Promise.all(jobs)).flat();
+  for(const e of all){checkAlert(e);matches.set(e.id,e)}
+  $('updated').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  render();
+}
+function snapshot(e){
+  const c=e.competitions?.[0]?.competitors||[];
+  return {state:e.status?.type?.state,detail:e.status?.type?.shortDetail,
+    score:c.map(x=>x.score??'0').join('-')};
+}
+function checkAlert(e){
+  const s=snapshot(e),p=prev.get(e.id);prev.set(e.id,s);
+  if(!p||!followed.has(e.id))return;
+  let msg=null;
+  if(s.score!==p.score&&s.state!=='pre')msg=`⚽ GOAL — ${e.name} is now ${s.score.replace('-','–')} (${s.detail||''})`;
+  else if(p.state==='pre'&&s.state==='in')msg=`▶️ Kick-off — ${e.name}`;
+  else if(p.state==='in'&&s.state==='post')msg=`🏁 Full time — ${e.name} ${s.score.replace('-','–')}`;
+  else if(s.detail==='HT'&&p.detail!=='HT')msg=`⏸ Half-time — ${e.name} ${s.score.replace('-','–')}`;
+  if(msg)alertUser(msg);
+}
+function alertUser(msg){
+  const t=$('toast');t.textContent=msg;t.style.display='block';
+  setTimeout(()=>t.style.display='none',8000);
+  if(navigator.vibrate)navigator.vibrate([120,60,120]);
+  if('Notification'in window&&Notification.permission==='granted')new Notification('Live Scores',{body:msg});
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  let list=[...matches.values()].filter(e=>
+    (filter==='all'||e.league===filter)&&(!onlyFollowing||followed.has(e.id))&&
+    (!q||e.name.toLowerCase().includes(q)));
+  list.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!list.length){$('list').innerHTML='<p>No matches found.</p>';return}
+  let html='',lastDay='';
+  for(const e of list){
+    const d=new Date(e.date),day=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+    if(day!==lastDay){html+=`<h2>${day}</h2>`;lastDay=day}
+    const c=e.competitions?.[0]?.competitors||[];
+    const home=c.find(x=>x.homeAway==='home'),away=c.find(x=>x.homeAway==='away');
+    const st=e.status?.type||{};
+    const when=st.state==='in'?`<span class="live">● ${st.shortDetail||'Live'}</span>`
+      :st.state==='post'?'Full time':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    const row=x=>x?`<div class="team"><span>${x.team?.displayName||''}</span><b>${st.state==='pre'?'':(x.score??'')}</b></div>`:'';
+    html+=`<div class="match"><button class="star ${followed.has(e.id)?'on':''}" data-id="${e.id}" aria-label="Follow match">${followed.has(e.id)?'★':'☆'}</button>
+      <div class="teams">${row(home)}${row(away)}</div>
+      <div class="meta">${NAMES[e.league]}<br>${when}</div></div>`;
+  }
+  $('list').innerHTML=html;
+  document.querySelectorAll('.star').forEach(b=>b.onclick=()=>{
+    followed.has(b.dataset.id)?followed.delete(b.dataset.id):followed.add(b.dataset.id);
+    localStorage.setItem('followed',JSON.stringify([...followed]));render();
+  });
+}
+$('filters').innerHTML=LEAGUES.map(([k,n])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${n}</button>`).join('');
+$('filters').onclick=e=>{if(!e.target.dataset.k)return;filter=e.target.dataset.k;
+  document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('on',b.dataset.k===filter));render()};
+$('q').oninput=render;
+$('following').onclick=()=>{onlyFollowing=!onlyFollowing;$('following').classList.toggle('on',onlyFollowing);render()};
+$('notify').onclick=async()=>{
+  if(!('Notification'in window)){$('notify').textContent='Alerts not supported here';return}
+  const p=await Notification.requestPermission();
+  $('notify').textContent=p==='granted'?'🔔 Goal alerts on':'🔔 Alerts blocked in browser settings';
+};
+if('Notification'in window&&Notification.permission==='granted')$('notify').textContent='🔔 Goal alerts on';
+load(true).catch(()=>$('list').textContent='Could not load scores. Check your connection and refresh.');
+setInterval(()=>load(false).catch(()=>{}),30000);
+</script></body></html>
