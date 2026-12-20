@@ -63,7 +63,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
 .note{color:var(--mut);font-size:12px;max-width:820px;margin:auto;padding:0 16px 34px}
 a{color:#7db8ff}
 </style></head><body>
-<header><h1>⚽ Live Scores</h1><div class="sub">All top matches · 31 competitions · times in your local timezone. <span id="updated"></span></div></header>
+<header><h1>⚽ Live Scores</h1><div class="sub">All top matches · 32 competitions · times in your local timezone. <span id="updated"></span></div></header>
 <div class="bar" id="tabs">
 <button data-tab="fixtures" class="on">Fixtures</button><button data-tab="results">Results</button><button data-tab="favourite" id="favTab">Favourite</button><button data-tab="matches">Matches</button><button data-tab="tables">Tables</button>
 <button data-tab="teams" id="teamsTab">Teams</button><button data-tab="players">Players</button><button data-tab="news">News</button><button data-tab="predict">Predict</button>
@@ -104,7 +104,7 @@ const COMPS=[
 ['ger.1','Bundesliga','leagues',720],['fra.1','Ligue 1','leagues',710],['ned.1','Eredivisie','leagues',725],
 ['por.1','Primeira Liga','leagues',715],['sco.1','Scottish Premiership','leagues',735],['tur.1','Süper Lig','leagues',3946],
 ['bel.1','Belgian Pro League','leagues',3901],['usa.1','MLS','leagues',770],['mex.1','Liga MX','leagues',760],
-['bra.1','Brasileirão','leagues',630],['eng.2','Championship','leagues',3914],
+['bra.1','Brasileirão','leagues',630],['ksa.1','Saudi Pro League','leagues',21231],['eng.2','Championship','leagues',3914],
 ['uefa.champions','Champions League','continental',775],['uefa.europa','Europa League','continental',776],
 ['uefa.europa.conf','Conference League','continental',20296],['conmebol.libertadores','Copa Libertadores','continental',783],
 ['caf.champions','CAF Champions League','continental',2391],
@@ -559,7 +559,7 @@ const STAT_LABELS={appearances:'Appearances',starts:'Starts',totalGoals:'Goals',
  yellowCards:'Yellow cards',redCards:'Red cards',saves:'Saves',goalsConceded:'Goals conceded',cleanSheets:'Clean sheets',cleanSheet:'Clean sheets',bigChanceCreated:'Big chances created',passPct:'Pass accuracy',effectiveClearance:'Clearances',
  penaltiesScored:'Penalties scored',offsides:'Offsides'};
 async function espnPlayerStats(id,preferredSlug){
- const domestic=['eng.1','esp.1','ita.1','ger.1','fra.1','tur.1','ned.1','por.1','sco.1','bel.1','usa.1','mex.1','bra.1'];
+ const domestic=['eng.1','esp.1','ita.1','ger.1','fra.1','tur.1','ned.1','por.1','sco.1','bel.1','usa.1','mex.1','bra.1','ksa.1'];
  const slugs=[...new Set([preferredSlug,...domestic,'uefa.champions','uefa.europa'].filter(x=>x&&bySlug[x]))];
  const thisYear=new Date().getFullYear();
  const results=await Promise.all(slugs.map(async slug=>{
