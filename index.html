@@ -1,109 +1,422 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live Scores — Premier League · Champions League · La Liga</title>
+<title>Live Scores — All Top Matches</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--card:#141e33;--line:#26334f;--txt:#eef2f9;--mut:#93a3bd;--acc:#2ee06f;--gold:#ffc94d}
+:root{color-scheme:dark;--bg:#0b1220;--card:#141e33;--card2:#101a2e;--line:#26334f;--txt:#eef2f9;--mut:#93a3bd;--acc:#2ee06f;--gold:#ffc94d;--red:#ff5d5d}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
-header{padding:20px 16px 8px;max-width:760px;margin:auto}h1{margin:0;font-size:26px}.sub{color:var(--mut);font-size:13px;margin-top:4px}
-.bar{max-width:760px;margin:auto;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,input{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
-button.on{background:var(--acc);color:#06220f;border-color:var(--acc);font-weight:700}input{flex:1;min-width:140px;border-radius:12px}
-main{max-width:760px;margin:auto;padding:6px 16px 40px}h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 8px}
-.match{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;display:flex;align-items:center;gap:10px}
-.teams{flex:1;min-width:0}.team{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.team b{font-variant-numeric:tabular-nums}
-.meta{width:92px;text-align:right;color:var(--mut);font-size:12px}.live{color:var(--acc);font-weight:800}.star{background:none;border:0;font-size:20px;padding:4px;color:var(--mut)}.star.on{color:var(--gold);background:none}
-#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:728px;margin:auto;background:#12351f;border:1px solid var(--acc);border-radius:14px;padding:14px;display:none;z-index:9}
-.note{color:var(--mut);font-size:12px;max-width:760px;margin:auto;padding:0 16px 30px}
+header{padding:20px 16px 6px;max-width:820px;margin:auto}h1{margin:0;font-size:26px}.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.bar{max-width:820px;margin:auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input,select{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+button.on{background:var(--acc);color:#06220f;border-color:var(--acc);font-weight:700}
+input{flex:1;min-width:130px;border-radius:12px;cursor:text}select{border-radius:12px;max-width:100%}
+main{max-width:820px;margin:auto;padding:6px 16px 40px}
+h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 8px}
+h3{font-size:15px;margin:16px 0 8px}
+.match{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.mrow{display:flex;align-items:center;gap:10px;cursor:pointer}
+.teams{flex:1;min-width:0}.team{display:flex;justify-content:space-between;gap:10px;padding:2px 0;align-items:center}
+.team img{width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:6px}
+.team b{font-variant-numeric:tabular-nums;font-size:17px}.winner{font-weight:800}
+.meta{width:104px;text-align:right;color:var(--mut);font-size:12px;flex:none}
+.live{color:var(--acc);font-weight:800}.ft{color:var(--gold);font-weight:700}
+.star,.heart{background:none;border:0;font-size:20px;padding:4px;color:var(--mut);flex:none}
+.star.on{color:var(--gold);background:none}.heart.on{color:var(--red);background:none}
+.detail{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:14px}
+.mut{color:var(--mut);font-size:13px}.small{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}td.teamcell{text-align:left}
+.zone-ucl{border-left:3px solid #4da3ff}.zone-rel{border-left:3px solid var(--red)}
+.statbar{display:grid;grid-template-columns:44px 1fr 110px 1fr 44px;gap:6px;align-items:center;margin:5px 0;font-size:13px}
+.statbar .lab{text-align:center;color:var(--mut);font-size:12px}
+.track{height:7px;background:#22304d;border-radius:99px;overflow:hidden}.fill{height:100%;background:var(--acc)}
+.fill.away{background:#4da3ff;margin-left:auto}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:560px){.cols{grid-template-columns:1fr}}
+.player{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px}
+.rating{font-weight:800;border-radius:8px;padding:1px 7px;background:#22304d;min-width:38px;text-align:center}
+.r-hi{background:#14532d;color:#7dffab}.r-mid{background:#4a3a08;color:var(--gold)}.r-lo{background:#4a1414;color:#ff9d9d}
+.formchip{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:6px;font-size:11px;font-weight:800;margin-right:3px;background:#22304d}
+.fW{background:#14532d;color:#7dffab}.fD{background:#3a3f4a}.fL{background:#4a1414;color:#ff9d9d}
+.news{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;color:var(--txt);text-decoration:none}
+.news img{width:118px;height:74px;object-fit:cover;border-radius:10px;flex:none;background:#22304d}
+.news h4{margin:0 0 4px;font-size:15px}.news p{margin:0;color:var(--mut);font-size:13px}
+.pred{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.probbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:8px 0;background:#22304d}
+.probbar div:nth-child(1){background:var(--acc)}.probbar div:nth-child(2){background:#5b6b87}.probbar div:nth-child(3){background:#4da3ff}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:788px;margin:auto;background:#12351f;border:1px solid var(--acc);border-radius:14px;padding:14px;display:none;z-index:20}
+#topBtn{position:fixed;right:16px;bottom:22px;z-index:19;background:var(--acc);color:#06220f;font-weight:800;border:0;border-radius:999px;padding:12px 16px;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.note{color:var(--mut);font-size:12px;max-width:820px;margin:auto;padding:0 16px 34px}
+a{color:#7db8ff}
 </style></head><body>
-<header><h1>⚽ Live Scores</h1><div class="sub">Premier League · Champions League · La Liga — times in your local timezone. <span id="updated"></span></div></header>
-<div class="bar" id="filters"></div>
-<div class="bar"><input id="q" type="search" placeholder="Search a team…">
-<button id="notify">🔔 Enable goal alerts</button><button id="following">⭐ Following</button></div>
-<main id="list">Loading scores…</main>
-<p class="note">Star a match to follow it. While this page stays open it checks every 30 seconds and alerts you for kick-off, goals, half-time and full time. Alerts can't arrive after you close the page.</p>
-<div id="toast"></div>
+<header><h1>⚽ Live Scores</h1><div class="sub">All top matches · 31 competitions · times in your local timezone. <span id="updated"></span></div></header>
+<div class="bar" id="tabs">
+<button data-tab="matches" class="on">Matches</button><button data-tab="tables">Tables</button>
+<button data-tab="teams">Teams</button><button data-tab="news">News</button><button data-tab="predict">Predict</button>
+</div>
+<div id="view-matches">
+ <div class="bar" id="cats"></div>
+ <div class="bar"><select id="compSel"></select><input id="q" type="search" placeholder="Search a team…"></div>
+ <div class="bar"><button id="notify">🔔 Enable goal alerts</button><button id="following">⭐ Starred</button></div>
+ <main id="list">Loading scores…</main>
+</div>
+<div id="view-tables" hidden>
+ <div class="bar"><select id="tableSel"></select></div><main id="tables">Pick a competition.</main>
+</div>
+<div id="view-teams" hidden>
+ <div class="bar"><input id="teamQ" type="search" placeholder="Search teams in loaded matches…"></div>
+ <main id="teams"></main>
+</div>
+<div id="view-news" hidden>
+ <div class="bar"><select id="newsSel"></select></div>
+ <div class="bar" id="newsCats"><button data-n="all" class="on">All news</button><button data-n="transfer">Transfers</button><button data-n="injury">Injuries</button></div>
+ <main id="news">Loading news…</main>
+</div>
+<div id="view-predict" hidden>
+ <div class="bar" id="predCats"><button data-p="all" class="on">All</button><button data-p="today">Today</button><button data-p="tomorrow">Tomorrow</button><button data-p="best">Best picks</button></div>
+ <main id="predict"></main>
+</div>
+<p class="note">Star a match or heart a favourite team for kick-off, goal and full-time alerts while this page stays open (checks every 30 seconds; alerts can't arrive after you close the page). Data: ESPN. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Favourites, starred matches and the prediction track record are saved on this device only.</p>
+<div id="toast"></div><button id="topBtn">↑ Top</button>
 <script>
-const LEAGUES=[['all','All'],['eng.1','Premier League'],['uefa.champions','Champions League'],['esp.1','La Liga']];
-const NAMES=Object.fromEntries(LEAGUES);
-let filter='all',onlyFollowing=false,matches=new Map(),prev=new Map();
-let followed=new Set(JSON.parse(localStorage.getItem('followed')||'[]'));
-const $=id=>document.getElementById(id);
-function dayStr(d){return d.toISOString().slice(0,10).replaceAll('-','')}
-async function fetchDay(league,date){
-  const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?dates=${date}&limit=100`);
-  if(!r.ok)return[];const j=await r.json();
-  return (j.events||[]).map(e=>({...e,league}));
+const COMPS=[
+['eng.1','Premier League','leagues',700],['esp.1','La Liga','leagues',740],['ita.1','Serie A','leagues',730],
+['ger.1','Bundesliga','leagues',720],['fra.1','Ligue 1','leagues',710],['ned.1','Eredivisie','leagues',725],
+['por.1','Primeira Liga','leagues',715],['sco.1','Scottish Premiership','leagues',735],['tur.1','Süper Lig','leagues',3946],
+['bel.1','Belgian Pro League','leagues',3901],['usa.1','MLS','leagues',770],['mex.1','Liga MX','leagues',760],
+['bra.1','Brasileirão','leagues',630],['eng.2','Championship','leagues',3914],
+['uefa.champions','Champions League','continental',775],['uefa.europa','Europa League','continental',776],
+['uefa.europa.conf','Conference League','continental',20296],['conmebol.libertadores','Copa Libertadores','continental',783],
+['caf.champions','CAF Champions League','continental',2391],
+['eng.fa','FA Cup','domestic',3918],['eng.league_cup','Carabao Cup','domestic',3920],['esp.copa_del_rey','Copa del Rey','domestic',3951],
+['ita.coppa_italia','Coppa Italia','domestic',3956],['ger.dfb_pokal','DFB-Pokal','domestic',3954],['fra.coupe_de_france','Coupe de France','domestic',3952],
+['fifa.world','World Cup','international',606],['uefa.euro','Euro','international',781],['caf.nations','AFCON','international',3908],
+['conmebol.america','Copa América','international',780],['uefa.nations','Nations League','international',2395],
+['fifa.worldq.uefa','World Cup Qualifying (UEFA)','international',786]];
+const byId={},bySlug={};COMPS.forEach(c=>{byId[c[3]]=c;bySlug[c[0]]=c});
+const CATS=[['all','All'],['leagues','Leagues'],['continental','Continental cups'],['domestic','Domestic cups'],['international','International']];
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let matches=new Map(),prev=new Map(),cat='all',comp='all',onlyStar=false,tab='matches',newsFilter='all',predFilter='all';
+let starred=new Set(JSON.parse(localStorage.getItem('starred')||'[]'));
+let favTeams=new Map(JSON.parse(localStorage.getItem('favTeams')||'[]'));
+let summaryCache=new Map(),openId=null;
+const save=()=>{localStorage.setItem('starred',JSON.stringify([...starred]));localStorage.setItem('favTeams',JSON.stringify([...favTeams]))};
+function dayStr(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+async function fetchDay(date){
+ const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${date}&limit=500`);
+ if(!r.ok)return[];const j=await r.json();
+ return (j.events||[]).filter(e=>{const m=/~l:(\d+)~/.exec(e.uid||'');return m&&byId[m[1]]})
+  .map(e=>({...e,slug:byId[/~l:(\d+)~/.exec(e.uid)[1]][0]}));
 }
 async function load(initial){
-  const days=[];const now=new Date();
-  if(initial){for(let i=-3;i<=7;i++){const d=new Date(now);d.setDate(d.getDate()+i);days.push(dayStr(d))}}
-  else{days.push(dayStr(now));const y=new Date(now);y.setDate(y.getDate()-1);days.push(dayStr(y))}
-  const jobs=[];for(const l of LEAGUES.slice(1))for(const d of days)jobs.push(fetchDay(l[0],d).catch(()=>[]));
-  const all=(await Promise.all(jobs)).flat();
-  for(const e of all){checkAlert(e);matches.set(e.id,e)}
-  $('updated').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  render();
+ const days=[],now=new Date(),range=initial?[-2,-1,0,1,2,3,4,5,6]:[-1,0];
+ for(const i of range){const d=new Date(now);d.setDate(d.getDate()+i);days.push(dayStr(d))}
+ const all=(await Promise.all(days.map(d=>fetchDay(d).catch(()=>[])))).flat();
+ for(const e of all){checkAlert(e);matches.set(e.id,e)}
+ $('updated').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ renderMatches();if(tab==='teams')renderTeams();if(tab==='predict')renderPredict();
 }
-function snapshot(e){
-  const c=e.competitions?.[0]?.competitors||[];
-  return {state:e.status?.type?.state,detail:e.status?.type?.shortDetail,
-    score:c.map(x=>x.score??'0').join('-')};
-}
+const compsOf=e=>e.competitions?.[0]?.competitors||[];
+const homeAway=e=>{const c=compsOf(e);return[c.find(x=>x.homeAway==='home')||c[0],c.find(x=>x.homeAway==='away')||c[1]]};
+function snapshot(e){const[h,a]=homeAway(e);return{state:e.status?.type?.state,detail:e.status?.type?.shortDetail,score:`${h?.score??0}-${a?.score??0}`}}
 function checkAlert(e){
-  const s=snapshot(e),p=prev.get(e.id);prev.set(e.id,s);
-  if(!p||!followed.has(e.id))return;
-  let msg=null;
-  if(s.score!==p.score&&s.state!=='pre')msg=`⚽ GOAL — ${e.name} is now ${s.score.replace('-','–')} (${s.detail||''})`;
-  else if(p.state==='pre'&&s.state==='in')msg=`▶️ Kick-off — ${e.name}`;
-  else if(p.state==='in'&&s.state==='post')msg=`🏁 Full time — ${e.name} ${s.score.replace('-','–')}`;
-  else if(s.detail==='HT'&&p.detail!=='HT')msg=`⏸ Half-time — ${e.name} ${s.score.replace('-','–')}`;
-  if(msg)alertUser(msg);
+ const s=snapshot(e),p=prev.get(e.id);prev.set(e.id,s);
+ if(!p)return;
+ const[h,a]=homeAway(e);
+ const isFav=favTeams.has(h?.team?.id)||favTeams.has(a?.team?.id);
+ if(!starred.has(e.id)&&!isFav)return;
+ let msg=null;const sc=s.score.replace('-','–');
+ if(s.score!==p.score&&s.state!=='pre')msg=`⚽ GOAL — ${h.team.displayName} ${sc} ${a.team.displayName} (${s.detail||''})`;
+ else if(p.state==='pre'&&s.state==='in')msg=`▶️ Kick-off — ${h.team.displayName} v ${a.team.displayName}`;
+ else if(p.state==='in'&&s.state==='post')msg=`🏁 Full time — ${h.team.displayName} ${sc} ${a.team.displayName}`;
+ else if(s.detail==='HT'&&p.detail!=='HT')msg=`⏸ Half-time — ${h.team.displayName} ${sc} ${a.team.displayName}`;
+ if(msg)alertUser(msg);
 }
 function alertUser(msg){
-  const t=$('toast');t.textContent=msg;t.style.display='block';
-  setTimeout(()=>t.style.display='none',8000);
-  if(navigator.vibrate)navigator.vibrate([120,60,120]);
-  if('Notification'in window&&Notification.permission==='granted')new Notification('Live Scores',{body:msg});
+ const t=$('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',8000);
+ if(navigator.vibrate)navigator.vibrate([120,60,120]);
+ if('Notification'in window&&Notification.permission==='granted')new Notification('Live Scores',{body:msg});
 }
-function render(){
-  const q=$('q').value.trim().toLowerCase();
-  let list=[...matches.values()].filter(e=>
-    (filter==='all'||e.league===filter)&&(!onlyFollowing||followed.has(e.id))&&
-    (!q||e.name.toLowerCase().includes(q)));
-  list.sort((a,b)=>new Date(a.date)-new Date(b.date));
-  if(!list.length){$('list').innerHTML='<p>No matches found.</p>';return}
-  let html='',lastDay='';
-  for(const e of list){
-    const d=new Date(e.date),day=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
-    if(day!==lastDay){html+=`<h2>${day}</h2>`;lastDay=day}
-    const c=e.competitions?.[0]?.competitors||[];
-    const home=c.find(x=>x.homeAway==='home'),away=c.find(x=>x.homeAway==='away');
-    const st=e.status?.type||{};
-    const when=st.state==='in'?`<span class="live">● ${st.shortDetail||'Live'}</span>`
-      :st.state==='post'?'Full time':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-    const row=x=>x?`<div class="team"><span>${x.team?.displayName||''}</span><b>${st.state==='pre'?'':(x.score??'')}</b></div>`:'';
-    html+=`<div class="match"><button class="star ${followed.has(e.id)?'on':''}" data-id="${e.id}" aria-label="Follow match">${followed.has(e.id)?'★':'☆'}</button>
-      <div class="teams">${row(home)}${row(away)}</div>
-      <div class="meta">${NAMES[e.league]}<br>${when}</div></div>`;
+function teamRow(x,st){
+ if(!x)return'';
+ const logo=x.team?.logos?.[0]?.href||x.team?.logo||'';
+ return `<div class="team"><span>${logo?`<img src="${esc(logo)}" alt="">`:''}<span class="${x.winner?'winner':''}">${esc(x.team?.displayName||'')}</span></span><b>${st.state==='pre'?'':esc(x.score??'')}</b></div>`;
+}
+function renderMatches(){
+ const q=$('q').value.trim().toLowerCase();
+ let list=[...matches.values()].filter(e=>
+  (cat==='all'||bySlug[e.slug][2]===cat)&&(comp==='all'||e.slug===comp)&&
+  (!onlyStar||starred.has(e.id))&&(!q||e.name.toLowerCase().includes(q)));
+ list.sort((a,b)=>new Date(a.date)-new Date(b.date));
+ if(!list.length){$('list').innerHTML='<p class="mut">No matches found in this window.</p>';return}
+ let html='',lastDay='',lastComp='';
+ for(const e of list){
+  const d=new Date(e.date),day=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+  if(day!==lastDay){html+=`<h2>${day}</h2>`;lastDay=day;lastComp=''}
+  if(e.slug!==lastComp){html+=`<h3>${esc(bySlug[e.slug][1])}</h3>`;lastComp=e.slug}
+  const[h,a]=homeAway(e),st=e.status?.type||{};
+  const when=st.state==='in'?`<span class="live">● ${esc(st.shortDetail||'Live')}</span>`
+   :st.state==='post'?'<span class="ft">FT · ratings</span>':d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  html+=`<div class="match"><div class="mrow" data-open="${e.id}">
+   <button class="star ${starred.has(e.id)?'on':''}" data-star="${e.id}" aria-label="Star match">${starred.has(e.id)?'★':'☆'}</button>
+   <div class="teams">${teamRow(h,st)}${teamRow(a,st)}</div>
+   <div class="meta">${esc(bySlug[e.slug][1])}<br>${when}</div></div>
+   <div class="detail" id="detail-${e.id}" ${openId===e.id?'':'hidden'}>${openId===e.id?'Loading…':''}</div></div>`;
+ }
+ $('list').innerHTML=html;
+ document.querySelectorAll('[data-star]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();
+  starred.has(b.dataset.star)?starred.delete(b.dataset.star):starred.add(b.dataset.star);save();renderMatches()});
+ document.querySelectorAll('[data-open]').forEach(r=>r.onclick=()=>toggleDetail(r.dataset.open));
+ if(openId&&matches.has(openId))fillDetail(openId);
+}
+async function getSummary(e){
+ if(summaryCache.has(e.id))return summaryCache.get(e.id);
+ const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${e.slug}/summary?event=${e.id}`);
+ if(!r.ok)throw new Error('summary');const j=await r.json();summaryCache.set(e.id,j);return j;
+}
+function toggleDetail(id){
+ openId=openId===id?null:id;renderMatches();
+}
+const formChips=f=>f?[...f].slice(-5).map(c=>`<span class="formchip f${c}">${c}</span>`).join(''):'<span class="mut">—</span>';
+function statVal(p,name){const s=(p.stats||[]).find(x=>x.name===name);return s?s.value||0:0}
+function rating(p,teamWon,oppScore){
+ if(!statVal(p,'appearances'))return null;
+ let r=6.4+1.1*statVal(p,'totalGoals')+0.7*statVal(p,'goalAssists')+0.15*statVal(p,'shotsOnTarget')
+  +0.04*statVal(p,'totalShots')-0.4*statVal(p,'yellowCards')-1.8*statVal(p,'redCards')-0.8*statVal(p,'ownGoals')
+  +0.18*statVal(p,'saves')+(teamWon?0.2:0);
+ const pos=(p.position?.displayName||'').toLowerCase();
+ if(oppScore===0&&/goalkeeper|defend|back/.test(pos))r+=0.4;
+ if(/goalkeeper/.test(pos))r-=0.25*statVal(p,'goalsConceded');
+ return Math.max(3.5,Math.min(10,r));
+}
+async function fillDetail(id){
+ const e=matches.get(id),el=$('detail-'+id);if(!e||!el)return;
+ try{
+  const s=await getSummary(e),[h,a]=homeAway(e),st=e.status?.type||{};
+  let html='';
+  // form + head-to-head (upcoming mainly, harmless always)
+  html+=`<h3>Recent form</h3><div class="cols">
+   <div>${esc(h.team.displayName)}<br>${formChips(h.form)}</div>
+   <div>${esc(a.team.displayName)}<br>${formChips(a.form)}</div></div>`;
+  const h2h=(s.seasonseries||[]).find(x=>x.type==='head-to-head');
+  if(h2h?.events?.length){
+   html+='<h3>Head-to-head</h3>'+h2h.events.slice(0,5).map(ev=>{
+    const c=ev.competitors||[];return `<div class="player"><span>${new Date(ev.date).toLocaleDateString()}</span>
+     <span>${c.map(x=>esc(x.team?.displayName||x.team?.abbreviation||'')+' '+(x.score??'')).join(' · ')}</span></div>`}).join('');
   }
-  $('list').innerHTML=html;
-  document.querySelectorAll('.star').forEach(b=>b.onclick=()=>{
-    followed.has(b.dataset.id)?followed.delete(b.dataset.id):followed.add(b.dataset.id);
-    localStorage.setItem('followed',JSON.stringify([...followed]));render();
-  });
+  // match stats
+  const teams=s.boxscore?.teams||[];
+  if(teams.length===2&&(teams[0].statistics||[]).length){
+   const order=['possessionPct','totalShots','shotsOnTarget','wonCorners','foulsCommitted','offsides','saves','accuratePasses','totalPasses','yellowCards','redCards'];
+   const get=(t,n)=>{const x=(t.statistics||[]).find(y=>y.name===n);return x?x.displayValue:null};
+   const label=n=>{const x=(teams[0].statistics||[]).find(y=>y.name===n);return x?x.label:n};
+   let rows='';
+   for(const n of order){const hv=get(teams[0],n),av=get(teams[1],n);if(hv==null||av==null)continue;
+    const hn=parseFloat(hv)||0,an=parseFloat(av)||0,tot=hn+an||1;
+    rows+=`<div class="statbar"><b>${esc(hv)}</b><div class="track"><div class="fill" style="width:${hn/tot*100}%"></div></div>
+     <div class="lab">${esc(label(n))}</div><div class="track"><div class="fill away" style="width:${an/tot*100}%"></div></div><b>${esc(av)}</b></div>`}
+   if(rows)html+=`<h3>Match stats</h3>${rows}<p class="small">ESPN doesn't publish xG for these matches, so it isn't shown.</p>`;
+  }
+  // line-ups + ratings
+  const rosters=s.rosters||[];
+  const anyRoster=rosters.some(r=>(r.roster||[]).length);
+  if(!anyRoster){
+   html+=`<h3>Line-ups</h3><p class="mut">Not announced yet — usually about 1 hour before kick-off. Tap the match again later to check.</p>`;
+  }else{
+   const isFT=st.state==='post';
+   let motm=null;
+   const cols=rosters.map((r,ri)=>{
+    const oppScore=parseInt(ri===0?a?.score:h?.score)||0;
+    const players=[...(r.roster||[])].sort((x,y)=>(y.starter?1:0)-(x.starter?1:0));
+    const rows=players.map(p=>{
+     const rt=isFT?rating(p,r.winner,oppScore):null;
+     if(rt&&(!motm||rt>motm.rt))motm={rt,name:p.athlete?.displayName};
+     const g=statVal(p,'totalGoals'),as=statVal(p,'goalAssists');
+     const tags=[g?g+'G':'',as?as+'A':'',p.subbedIn?'sub on':'',p.subbedOut?'sub off':''].filter(Boolean).join(' · ');
+     const cls=rt==null?'':rt>=7.5?'r-hi':rt>=6.5?'r-mid':'r-lo';
+     return `<div class="player"><span>${esc(p.jersey||'')} ${esc(p.athlete?.displayName||'')} <span class="small">${esc(p.position?.abbreviation||p.position?.displayName||'')}${p.starter?'':' (sub)'} ${esc(tags)}</span></span>
+      ${rt!=null?`<span class="rating ${cls}">${rt.toFixed(1)}</span>`:''}</div>`;
+    }).join('');
+    return `<div><h3>${esc(r.team?.displayName||'')} ${r.formation?`· ${esc(r.formation)}`:''}</h3>${rows}</div>`;
+   }).join('');
+   html+=`<h3>${isFT?'Player ratings · full time · out of 10':'Line-ups'}</h3>
+    ${isFT&&motm?`<p>⭐ Man of the match: <b>${esc(motm.name)}</b> (${motm.rt.toFixed(1)})</p>`:''}
+    <div class="cols">${cols}</div>
+    ${isFT?'<p class="small">Ratings calculated from real match stats (goals, assists, shots, saves, clean sheets, cards).</p>':''}`;
+  }
+  if(openId===id&&$('detail-'+id))$('detail-'+id).innerHTML=html;
+ }catch(err){if($('detail-'+id))$('detail-'+id).innerHTML='<p class="mut">Could not load match details. Tap again to retry.</p>';summaryCache.delete(id)}
 }
-$('filters').innerHTML=LEAGUES.map(([k,n])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${n}</button>`).join('');
-$('filters').onclick=e=>{if(!e.target.dataset.k)return;filter=e.target.dataset.k;
-  document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('on',b.dataset.k===filter));render()};
-$('q').oninput=render;
-$('following').onclick=()=>{onlyFollowing=!onlyFollowing;$('following').classList.toggle('on',onlyFollowing);render()};
+/* Tables */
+async function renderTables(){
+ const slug=$('tableSel').value;$('tables').innerHTML='Loading table…';
+ try{
+  const[st,stats]=await Promise.all([
+   fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`).then(r=>r.json()).catch(()=>null),
+   fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics`).then(r=>r.json()).catch(()=>null)]);
+  let html='';
+  const groups=st?.children||[];
+  let anyTable=false;
+  for(const g of groups){
+   const entries=g.standings?.entries||[];if(!entries.length)continue;anyTable=true;
+   if(groups.length>1)html+=`<h3>${esc(g.name||'')}</h3>`;
+   html+='<table><tr><th># Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>';
+   entries.forEach((en,i)=>{
+    const sv=n=>{const x=(en.stats||[]).find(y=>y.name===n);return x?x.displayValue:'-'};
+    const note=(en.note?.description||'').toLowerCase();
+    const zone=/champions|promotion|playoff/.test(note)?'zone-ucl':/relegation/.test(note)?'zone-rel':'';
+    const logo=en.team?.logos?.[0]?.href||'';
+    html+=`<tr class="${zone}"><td class="teamcell">${i+1}. ${logo?`<img src="${esc(logo)}" style="width:16px;height:16px;object-fit:contain;vertical-align:-3px">`:''} ${esc(en.team?.displayName||'')}</td>
+     <td>${sv('gamesPlayed')}</td><td>${sv('wins')}</td><td>${sv('ties')}</td><td>${sv('losses')}</td><td>${sv('pointDifferential')}</td><td><b>${sv('points')}</b></td></tr>`;
+   });
+   html+='</table>';
+  }
+  if(!anyTable)html+='<p class="mut">No league table for this competition (knockout cup or not started).</p>';
+  const cats=stats?.stats||[];
+  const leaderBlock=(c,title)=>{
+   const leaders=(c?.leaders||[]).slice(0,10);if(!leaders.length)return'';
+   return `<h3>${title}</h3>`+leaders.map((l,i)=>`<div class="player"><span>${i+1}. ${esc(l.athlete?.displayName||'')} <span class="small">${esc(l.team?.displayName||l.team?.name||'')}</span></span><b>${esc(l.value??l.displayValue??'')}</b></div>`).join('');
+  };
+  html+='<div class="cols"><div>'+leaderBlock(cats[0],'Top scorers')+'</div><div>'+leaderBlock(cats[1],'Top assists')+'</div></div>';
+  $('tables').innerHTML=html||'<p class="mut">No table data available.</p>';
+ }catch(e){$('tables').innerHTML='<p class="mut">Could not load the table.</p>'}
+}
+/* Teams */
+function allTeams(){
+ const m=new Map();
+ for(const e of matches.values())for(const c of compsOf(e))
+  if(c.team?.id)m.set(c.team.id,{id:c.team.id,name:c.team.displayName,logo:c.team.logos?.[0]?.href||c.team.logo||''});
+ return m;
+}
+function renderTeams(){
+ const q=$('teamQ').value.trim().toLowerCase(),teams=allTeams();
+ let html='<h2>Favourite teams</h2>';
+ if(!favTeams.size)html+='<p class="mut">No favourites yet — heart a team below. Favourites get kick-off, goal and full-time alerts while this page is open.</p>';
+ for(const[id,name]of favTeams){
+  const games=[...matches.values()].filter(e=>compsOf(e).some(c=>c.team?.id===id)).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const next=games.find(e=>e.status?.type?.state!=='post'),last=[...games].reverse().find(e=>e.status?.type?.state==='post');
+  const fmt=e=>{if(!e)return'—';const[h,a]=homeAway(e);return `${h.team.displayName} ${e.status.type.state==='pre'?'v':(h.score+'–'+a.score)} ${a.team.displayName} · ${new Date(e.date).toLocaleDateString([], {day:'numeric',month:'short'})}`};
+  html+=`<div class="match"><div class="mrow"><button class="heart on" data-fav="${id}">♥</button>
+   <div class="teams"><b>${esc(name)}</b><div class="small">Next: ${esc(fmt(next))}<br>Last: ${esc(fmt(last))}</div></div></div></div>`;
+ }
+ const list=[...teams.values()].filter(t=>!q||t.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,60);
+ html+='<h2>Teams in loaded matches</h2>'+list.map(t=>`<div class="match"><div class="mrow">
+  <button class="heart ${favTeams.has(t.id)?'on':''}" data-fav="${t.id}" data-name="${esc(t.name)}">${favTeams.has(t.id)?'♥':'♡'}</button>
+  <div class="teams">${t.logo?`<img src="${esc(t.logo)}" style="width:20px;height:20px;object-fit:contain;vertical-align:-4px">`:''} ${esc(t.name)}</div></div></div>`).join('');
+ $('teams').innerHTML=html;
+ document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.fav;
+  if(favTeams.has(id))favTeams.delete(id);else favTeams.set(id,b.dataset.name||teams.get(id)?.name||id);
+  save();renderTeams()});
+}
+/* News */
+async function renderNews(){
+ const slug=$('newsSel').value;$('news').innerHTML='Loading news…';
+ try{
+  const url=slug==='all'?'https://site.api.espn.com/apis/site/v2/sports/soccer/all/news?limit=40'
+   :`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/news?limit=40`;
+  const j=await fetch(url).then(r=>r.json());
+  let arts=j.articles||[];
+  if(newsFilter!=='all')arts=arts.filter(a=>((a.headline||'')+' '+(a.description||'')).toLowerCase().includes(newsFilter));
+  let html=arts.map(a=>{
+   const img=a.images?.[0],link=a.links?.web?.href||a.links?.mobile?.href||'#';
+   return `<a class="news" href="${esc(link)}" target="_blank" rel="noopener">
+    ${img?.url?`<img src="${esc(img.url)}" alt="${esc(img.alt||img.caption||'')}" loading="lazy">`:''}
+    <div><h4>${esc(a.headline||'')}</h4><p>${esc(a.description||'')}</p>
+    <p class="small">${a.published?new Date(a.published).toLocaleDateString([], {day:'numeric',month:'short'}):''}${img?.credit?' · Photo: '+esc(img.credit):img?.caption?' · '+esc(img.caption):''}</p></div></a>`;
+  }).join('');
+  if(newsFilter==='injury')html+='<p class="small">Injury list: ESPN does not publish a full injuries/suspensions list for these competitions, so injury stories are shown above instead of an invented list.</p>';
+  $('news').innerHTML=html||'<p class="mut">No stories found.</p>';
+ }catch(e){$('news').innerHTML='<p class="mut">Could not load news.</p>'}
+}
+/* Predict — predictions live ONLY in this tab */
+function americanProb(o){o=parseFloat(o);if(!o||isNaN(o))return null;return o<0?(-o)/(-o+100):100/(o+100)}
+function formPoints(f){if(!f)return 1.2;let p=0,n=0;for(const c of[...f].slice(-5)){p+=c==='W'?3:c==='D'?1:0;n++}return n?p/n:1.2}
+function predict(e){
+ const[h,a]=homeAway(e),odds=e.competitions?.[0]?.odds?.[0];
+ let ph,pd,pa,source;
+ const ml=odds?.moneyline;
+ if(ml){ph=americanProb(ml.home?.close?.odds);pd=americanProb(ml.draw?.close?.odds);pa=americanProb(ml.away?.close?.odds)}
+ if(ph&&pd&&pa){const t=ph+pd+pa;ph/=t;pd/=t;pa/=t;source='Market odds (DraftKings via ESPN) + form'}
+ else{
+  const hp=formPoints(h.form)+0.35,ap=formPoints(a.form);
+  ph=hp/(hp+ap+1.1);pa=ap/(hp+ap+1.1);pd=1-ph-pa;source='Form-based (no published odds)';
+ }
+ const ou=odds?.overUnder||2.5;
+ const total=Math.max(1.6,Math.min(4.2,ou));
+ const share=0.5+(ph-pa)*0.45;
+ let hg=Math.round(total*share),ag=Math.round(total*(1-share));
+ if(ph>pa&&hg<=ag)hg=ag+1;if(pa>ph&&ag<=hg)ag=hg+1;
+ if(pd>=ph&&pd>=pa)ag=hg;
+ const tip=total>=2.75?'Over 2.5 goals':total<=2.25?'Under 2.5 goals':(hg>0&&ag>0?'Both teams to score':'Over 1.5 goals');
+ const reasons=[source,`Form: ${h.team.displayName} ${h.form||'—'} · ${a.team.displayName} ${a.form||'—'}`];
+ return{ph,pd,pa,hg,ag,tip,reasons,best:Math.max(ph,pa)};
+}
+function renderPredict(){
+ const now=new Date(),startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ let upcoming=[...matches.values()].filter(e=>e.status?.type?.state==='pre').sort((a,b)=>new Date(a.date)-new Date(b.date));
+ // lock picks + settle track record (this device only)
+ let record=JSON.parse(localStorage.getItem('predRecord')||'{}');
+ for(const e of upcoming){if(!record[e.id]){const p=predict(e),[h,a]=homeAway(e);
+  record[e.id]={hg:p.hg,ag:p.ag,home:h.team.displayName,away:a.team.displayName,date:e.date,settled:false}}}
+ let settled=0,exact=0,right=0;
+ for(const[id,r]of Object.entries(record)){
+  const e=matches.get(id);
+  if(e&&e.status?.type?.state==='post'&&!r.settled){const[h,a]=homeAway(e);
+   r.settled=true;r.fh=+h.score;r.fa=+a.score}
+  if(r.settled){settled++;if(r.hg===r.fh&&r.ag===r.fa)exact++;
+   if(Math.sign(r.hg-r.ag)===Math.sign(r.fh-r.fa))right++}
+ }
+ localStorage.setItem('predRecord',JSON.stringify(record));
+ const withPred=upcoming.map(e=>({e,p:predict(e)}));
+ let list=withPred;
+ if(predFilter==='today')list=list.filter(({e})=>new Date(e.date)<new Date(startToday.getTime()+864e5));
+ if(predFilter==='tomorrow')list=list.filter(({e})=>{const d=new Date(e.date);return d>=new Date(startToday.getTime()+864e5)&&d<new Date(startToday.getTime()+2*864e5)});
+ if(predFilter==='best')list=[...list].sort((x,y)=>y.p.best-x.p.best).slice(0,25);
+ const strongest=[...withPred].sort((x,y)=>y.p.best-x.p.best).slice(0,5);
+ const card=({e,p})=>{const[h,a]=homeAway(e);
+  return `<div class="pred"><div class="small">${esc(bySlug[e.slug][1])} · ${new Date(e.date).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+  <b>${esc(h.team.displayName)} ${p.hg}–${p.ag} ${esc(a.team.displayName)}</b>
+  <div class="probbar"><div style="width:${p.ph*100}%"></div><div style="width:${p.pd*100}%"></div><div style="width:${p.pa*100}%"></div></div>
+  <div class="small">Home ${Math.round(p.ph*100)}% · Draw ${Math.round(p.pd*100)}% · Away ${Math.round(p.pa*100)}% · Tip: <b>${esc(p.tip)}</b></div>
+  <div class="small">${p.reasons.map(esc).join('<br>')}</div></div>`};
+ $('predict').innerHTML=
+  `<p class="mut">Ready-made predictions — no picking scores yourself. Track record on this device: ${settled} settled · ${exact} exact · ${right} right result.</p>
+   <h2>Strongest picks</h2>${strongest.map(card).join('')||'<p class="mut">No upcoming matches loaded.</p>'}
+   <h2>${predFilter==='best'?'Best picks':'Predictions'}</h2>${list.map(card).join('')||'<p class="mut">No matches in this filter.</p>'}`;
+}
+/* wiring */
+$('cats').innerHTML=CATS.map(([k,n])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${n}</button>`).join('');
+$('cats').onclick=e=>{if(!e.target.dataset.k)return;cat=e.target.dataset.k;
+ document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.k===cat));renderMatches()};
+$('compSel').innerHTML='<option value="all">All competitions</option>'+COMPS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('compSel').onchange=()=>{comp=$('compSel').value;renderMatches()};
+$('tableSel').innerHTML=COMPS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('tableSel').onchange=renderTables;
+$('newsSel').innerHTML='<option value="all">All football</option>'+COMPS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('newsSel').onchange=renderNews;
+$('newsCats').onclick=e=>{if(!e.target.dataset.n)return;newsFilter=e.target.dataset.n;
+ document.querySelectorAll('#newsCats button').forEach(b=>b.classList.toggle('on',b.dataset.n===newsFilter));renderNews()};
+$('predCats').onclick=e=>{if(!e.target.dataset.p)return;predFilter=e.target.dataset.p;
+ document.querySelectorAll('#predCats button').forEach(b=>b.classList.toggle('on',b.dataset.p===predFilter));renderPredict()};
+$('tabs').onclick=e=>{
+ if(!e.target.dataset.tab)return;tab=e.target.dataset.tab;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+ for(const t of['matches','tables','teams','news','predict'])$('view-'+t).hidden=t!==tab;
+ if(tab==='tables')renderTables();if(tab==='teams')renderTeams();
+ if(tab==='news')renderNews();if(tab==='predict')renderPredict();
+ window.scrollTo({top:0});
+};
+$('q').oninput=renderMatches;$('teamQ').oninput=renderTeams;
+$('following').onclick=()=>{onlyStar=!onlyStar;$('following').classList.toggle('on',onlyStar);renderMatches()};
 $('notify').onclick=async()=>{
-  if(!('Notification'in window)){$('notify').textContent='Alerts not supported here';return}
-  const p=await Notification.requestPermission();
-  $('notify').textContent=p==='granted'?'🔔 Goal alerts on':'🔔 Alerts blocked in browser settings';
+ if(!('Notification'in window)){$('notify').textContent='Alerts not supported here';return}
+ const p=await Notification.requestPermission();
+ $('notify').textContent=p==='granted'?'🔔 Goal alerts on':'🔔 Alerts blocked in browser settings';
 };
 if('Notification'in window&&Notification.permission==='granted')$('notify').textContent='🔔 Goal alerts on';
+addEventListener('scroll',()=>{$('topBtn').style.display=scrollY>700?'block':'none'},{passive:true});
+$('topBtn').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 load(true).catch(()=>$('list').textContent='Could not load scores. Check your connection and refresh.');
-setInterval(()=>load(false).catch(()=>{}),30000);
+setInterval(()=>{summaryCache.clear();load(false).catch(()=>{})},30000);
 </script></body></html>
