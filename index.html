@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Live Scores — All Top Matches</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--card:#141e33;--card2:#101a2e;--line:#26334f;--txt:#eef2f9;--mut:#93a3bd;--acc:#2ee06f;--gold:#ffc94d;--red:#ff5d5d}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
 header{padding:20px 16px 6px;max-width:820px;margin:auto}h1{margin:0;font-size:26px}.sub{color:var(--mut);font-size:13px;margin-top:4px}
 .bar{max-width:820px;margin:auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,input,select{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+button,input,select{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:36px}
 button.on{background:var(--acc);color:#06220f;border-color:var(--acc);font-weight:700}
 input{flex:1;min-width:130px;border-radius:12px;cursor:text}select{border-radius:12px;max-width:100%}
-main{max-width:820px;margin:auto;padding:6px 16px 40px}
+main{max-width:820px;margin:auto;padding:6px 16px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 8px}
 h3{font-size:15px;margin:16px 0 8px}
 .match{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
@@ -20,7 +21,7 @@ h3{font-size:15px;margin:16px 0 8px}
 .team b{font-variant-numeric:tabular-nums;font-size:17px}.winner{font-weight:800}
 .meta{width:104px;text-align:right;color:var(--mut);font-size:12px;flex:none}
 .live{color:var(--acc);font-weight:800}.ft{color:var(--gold);font-weight:700}
-.star,.heart{background:none;border:0;font-size:20px;padding:4px;color:var(--mut);flex:none}
+.star,.heart{background:none;border:0;font-size:20px;padding:4px;color:var(--mut);flex:none;min-width:36px;min-height:36px}
 .star.on{color:var(--gold);background:none}.heart.on{color:var(--red);background:none}
 .detail{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:14px}
 .mut{color:var(--mut);font-size:13px}.small{font-size:12px;color:var(--mut)}
@@ -44,20 +45,24 @@ th:first-child,td:first-child{text-align:left}td.teamcell{text-align:left}
 .pred{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
 .probbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:8px 0;background:#22304d}
 .probbar div:nth-child(1){background:var(--acc)}.probbar div:nth-child(2){background:#5b6b87}.probbar div:nth-child(3){background:#4da3ff}
-#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:788px;margin:auto;background:#12351f;border:1px solid var(--acc);border-radius:14px;padding:14px;display:none;z-index:20}
-#topBtn{position:fixed;right:16px;bottom:22px;z-index:19;background:var(--acc);color:#06220f;font-weight:800;border:0;border-radius:999px;padding:12px 16px;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:788px;margin:auto;background:#12351f;border:1px solid var(--acc);border-radius:14px;padding:14px;display:none;z-index:20}
+#topBtn{position:fixed;right:16px;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:19;background:var(--acc);color:#06220f;font-weight:800;border:0;border-radius:999px;padding:12px 16px;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.modehead{max-width:820px;margin:auto;padding:10px 16px 0}.modehead h2{font-size:20px;color:var(--txt);text-transform:none;letter-spacing:0;margin:6px 0 2px}
+.favsummary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14px}
+#moreDays{display:block;margin:18px auto;padding:12px 22px;font-weight:700}
 .note{color:var(--mut);font-size:12px;max-width:820px;margin:auto;padding:0 16px 34px}
 a{color:#7db8ff}
 </style></head><body>
 <header><h1>⚽ Live Scores</h1><div class="sub">All top matches · 31 competitions · times in your local timezone. <span id="updated"></span></div></header>
 <div class="bar" id="tabs">
-<button data-tab="matches" class="on">Matches</button><button data-tab="tables">Tables</button>
-<button data-tab="teams">Teams</button><button data-tab="news">News</button><button data-tab="predict">Predict</button>
+<button data-tab="fixtures" class="on">Fixtures</button><button data-tab="results">Results</button><button data-tab="favourite" id="favTab">Favourite</button><button data-tab="matches">Matches</button><button data-tab="tables">Tables</button>
+<button data-tab="teams" id="teamsTab">Teams</button><button data-tab="news">News</button><button data-tab="predict">Predict</button>
 </div>
 <div id="view-matches">
  <div class="bar" id="cats"></div>
  <div class="bar"><select id="compSel"></select><input id="q" type="search" placeholder="Search a team…"></div>
- <div class="bar"><button id="notify">🔔 Enable goal alerts</button><button id="following">⭐ Starred</button></div>
+ <div class="bar"><button id="notify">🔔 Enable goal alerts</button></div>
+ <div class="modehead"><h2 id="modeTitle">Fixtures</h2><div class="mut" id="modeHint">Live and upcoming top matches, next 14 days. Tap a match for line-ups, form and head-to-head.</div></div>
  <main id="list">Loading scores…</main>
 </div>
 <div id="view-tables" hidden>
@@ -76,7 +81,7 @@ a{color:#7db8ff}
  <div class="bar" id="predCats"><button data-p="all" class="on">All</button><button data-p="today">Today</button><button data-p="tomorrow">Tomorrow</button><button data-p="best">Best picks</button></div>
  <main id="predict"></main>
 </div>
-<p class="note">Star a match or heart a favourite team for kick-off, goal and full-time alerts while this page stays open (checks every 30 seconds; alerts can't arrive after you close the page). Data: ESPN. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Favourites, starred matches and the prediction track record are saved on this device only.</p>
+<p class="note">Star a match or heart a favourite team for kick-off, goal and full-time alerts while this page stays open (checks every 30 seconds; alerts can't arrive after you close the page). Data: ESPN. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Fixtures, Results and Favourite match the in-app views; favourites, starred matches and the prediction track record are saved on this device only, so each visitor picks their own.</p>
 <div id="toast"></div><button id="topBtn">↑ Top</button>
 <script>
 const COMPS=[
@@ -96,7 +101,7 @@ const COMPS=[
 const byId={},bySlug={};COMPS.forEach(c=>{byId[c[3]]=c;bySlug[c[0]]=c});
 const CATS=[['all','All'],['leagues','Leagues'],['continental','Continental cups'],['domestic','Domestic cups'],['international','International']];
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-let matches=new Map(),prev=new Map(),cat='all',comp='all',onlyStar=false,tab='matches',newsFilter='all',predFilter='all';
+let matches=new Map(),prev=new Map(),cat='all',comp='all',tab='fixtures',matchMode='fixtures',daysShown=4,newsFilter='all',predFilter='all';
 let starred=new Set(JSON.parse(localStorage.getItem('starred')||'[]'));
 let favTeams=new Map(JSON.parse(localStorage.getItem('favTeams')||'[]'));
 let summaryCache=new Map(),openId=null;
@@ -108,13 +113,19 @@ async function fetchDay(date){
  return (j.events||[]).filter(e=>{const m=/~l:(\d+)~/.exec(e.uid||'');return m&&byId[m[1]]})
   .map(e=>({...e,slug:byId[/~l:(\d+)~/.exec(e.uid)[1]][0]}));
 }
-async function load(initial){
- const days=[],now=new Date(),range=initial?[-2,-1,0,1,2,3,4,5,6]:[-1,0];
+async function fetchOffsets(range){
+ const days=[],now=new Date();
  for(const i of range){const d=new Date(now);d.setDate(d.getDate()+i);days.push(dayStr(d))}
  const all=(await Promise.all(days.map(d=>fetchDay(d).catch(()=>[])))).flat();
  for(const e of all){checkAlert(e);matches.set(e.id,e)}
  $('updated').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
  renderMatches();if(tab==='teams')renderTeams();if(tab==='predict')renderPredict();
+}
+async function load(initial){
+ if(!initial)return fetchOffsets([-1,0]);
+ await fetchOffsets([-2,-1,0,1,2,3,4,5,6]);
+ // widen to the in-app window (7 days back, 14 ahead) without blocking first paint
+ fetchOffsets([-7,-6,-5,-4,-3,7,8,9,10,11,12,13,14]).catch(()=>{});
 }
 const compsOf=e=>e.competitions?.[0]?.competitors||[];
 const homeAway=e=>{const c=compsOf(e);return[c.find(x=>x.homeAway==='home')||c[0],c.find(x=>x.homeAway==='away')||c[1]]};
@@ -142,17 +153,47 @@ function teamRow(x,st){
  const logo=x.team?.logos?.[0]?.href||x.team?.logo||'';
  return `<div class="team"><span>${logo?`<img src="${esc(logo)}" alt="">`:''}<span class="${x.winner?'winner':''}">${esc(x.team?.displayName||'')}</span></span><b>${st.state==='pre'?'':esc(x.score??'')}</b></div>`;
 }
+const MODES={
+ fixtures:['Fixtures','Live and upcoming top matches, next 14 days. Tap a match for line-ups, form and head-to-head.'],
+ results:['Results','Finished top matches, newest first. Tap a match for stats and player ratings.'],
+ favourite:['Favourite','Your starred matches and favourite teams’ matches. Star a match, or heart a team in Teams.'],
+ matches:['Matches','Every loaded top match — results, live and fixtures together.']};
+function isFavouriteMatch(e){const[h,a]=homeAway(e);return starred.has(e.id)||favTeams.has(h?.team?.id)||favTeams.has(a?.team?.id)}
+function updateFavTab(){
+ const n=[...matches.values()].filter(isFavouriteMatch).length;
+ $('favTab').textContent=n?`Favourite (${n})`:'Favourite';
+ $('teamsTab').textContent=favTeams.size?`Teams (${favTeams.size})`:'Teams';
+}
 function renderMatches(){
+ const[mt,mh]=MODES[matchMode];$('modeTitle').textContent=mt;$('modeHint').textContent=mh;updateFavTab();
  const q=$('q').value.trim().toLowerCase();
- let list=[...matches.values()].filter(e=>
-  (cat==='all'||bySlug[e.slug][2]===cat)&&(comp==='all'||e.slug===comp)&&
-  (!onlyStar||starred.has(e.id))&&(!q||e.name.toLowerCase().includes(q)));
- list.sort((a,b)=>new Date(a.date)-new Date(b.date));
- if(!list.length){$('list').innerHTML='<p class="mut">No matches found in this window.</p>';return}
- let html='',lastDay='',lastComp='';
+ let list=[...matches.values()].filter(e=>{
+  const state=e.status?.type?.state;
+  if(matchMode==='fixtures'&&state==='post')return false;
+  if(matchMode==='results'&&state!=='post')return false;
+  if(matchMode==='favourite'&&!isFavouriteMatch(e))return false;
+  return (cat==='all'||bySlug[e.slug][2]===cat)&&(comp==='all'||e.slug===comp)&&
+   (!q||e.name.toLowerCase().includes(q))});
+ const dir=matchMode==='results'?-1:1;
+ const dayKey=e=>{const d=new Date(e.date);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+ const compIdx=e=>COMPS.findIndex(c=>c[0]===e.slug);
+ list.sort((a,b)=>dir*(dayKey(a)-dayKey(b))||compIdx(a)-compIdx(b)||dir*(new Date(a.date)-new Date(b.date)));
+ if(!list.length){
+  $('list').innerHTML='<p class="mut">'+(q||cat!=='all'||comp!=='all'
+   ?`No ${matchMode} matching your search or filter in this window.`
+   :matchMode==='favourite'?'No favourites yet. Tap ☆ on any fixture to star it, or heart a team in the Teams tab — their matches will appear here.'
+   :matchMode==='results'?'No recent results in this window.'
+   :matchMode==='fixtures'?'No upcoming fixtures in the next two weeks.'
+   :'No matches found in this window.')+'</p>';return}
+ let html='',lastDay='',lastComp='',dayCount=0,truncated=false;
+ if(matchMode==='favourite')html+=`<div class="favsummary">⭐ ${starred.size} starred match${starred.size===1?'':'es'} · ♥ ${favTeams.size} favourite team${favTeams.size===1?'':'s'}${favTeams.size?': '+[...favTeams.values()].map(esc).join(', '):''}<div class="small">Kick-off, goal and full-time alerts fire for these while this page is open.</div></div>`;
  for(const e of list){
   const d=new Date(e.date),day=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
-  if(day!==lastDay){html+=`<h2>${day}</h2>`;lastDay=day;lastComp=''}
+  if(day!==lastDay){
+   dayCount++;
+   if(!q&&matchMode!=='favourite'&&dayCount>daysShown){truncated=true;break}
+   const today=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+   html+=`<h2>${day===today?'Today · ':''}${day}</h2>`;lastDay=day;lastComp=''}
   if(e.slug!==lastComp){html+=`<h3>${esc(bySlug[e.slug][1])}</h3>`;lastComp=e.slug}
   const[h,a]=homeAway(e),st=e.status?.type||{};
   const when=st.state==='in'?`<span class="live">● ${esc(st.shortDetail||'Live')}</span>`
@@ -163,7 +204,9 @@ function renderMatches(){
    <div class="meta">${esc(bySlug[e.slug][1])}<br>${when}</div></div>
    <div class="detail" id="detail-${e.id}" ${openId===e.id?'':'hidden'}>${openId===e.id?'Loading…':''}</div></div>`;
  }
+ if(truncated)html+=`<button id="moreDays">${matchMode==='results'?'Show older results':'Show more days'}</button>`;
  $('list').innerHTML=html;
+ const more=$('moreDays');if(more)more.onclick=()=>{daysShown+=4;renderMatches()};
  document.querySelectorAll('[data-star]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();
   starred.has(b.dataset.star)?starred.delete(b.dataset.star):starred.add(b.dataset.star);save();renderMatches()});
  document.querySelectorAll('[data-open]').forEach(r=>r.onclick=()=>toggleDetail(r.dataset.open));
@@ -307,7 +350,7 @@ function renderTeams(){
  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.fav;
   if(favTeams.has(id))favTeams.delete(id);else favTeams.set(id,b.dataset.name||teams.get(id)?.name||id);
-  save();renderTeams()});
+  save();renderTeams();updateFavTab()});
 }
 /* News */
 async function renderNews(){
@@ -354,7 +397,7 @@ function predict(e){
 }
 function renderPredict(){
  const now=new Date(),startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
- let upcoming=[...matches.values()].filter(e=>e.status?.type?.state==='pre').sort((a,b)=>new Date(a.date)-new Date(b.date));
+ let upcoming=[...matches.values()].filter(e=>e.status?.type?.state==='pre').sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,72);
  // lock picks + settle track record (this device only)
  let record=JSON.parse(localStorage.getItem('predRecord')||'{}');
  for(const e of upcoming){if(!record[e.id]){const p=predict(e),[h,a]=homeAway(e);
@@ -388,9 +431,9 @@ function renderPredict(){
 /* wiring */
 $('cats').innerHTML=CATS.map(([k,n])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${n}</button>`).join('');
 $('cats').onclick=e=>{if(!e.target.dataset.k)return;cat=e.target.dataset.k;
- document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.k===cat));renderMatches()};
+ document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.k===cat));daysShown=4;renderMatches()};
 $('compSel').innerHTML='<option value="all">All competitions</option>'+COMPS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
-$('compSel').onchange=()=>{comp=$('compSel').value;renderMatches()};
+$('compSel').onchange=()=>{comp=$('compSel').value;daysShown=4;renderMatches()};
 $('tableSel').innerHTML=COMPS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 $('tableSel').onchange=renderTables;
 $('newsSel').innerHTML='<option value="all">All football</option>'+COMPS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
@@ -402,13 +445,16 @@ $('predCats').onclick=e=>{if(!e.target.dataset.p)return;predFilter=e.target.data
 $('tabs').onclick=e=>{
  if(!e.target.dataset.tab)return;tab=e.target.dataset.tab;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
- for(const t of['matches','tables','teams','news','predict'])$('view-'+t).hidden=t!==tab;
+ const matchView=['fixtures','results','favourite','matches'].includes(tab);
+ if(matchView){matchMode=tab;daysShown=4}
+ $('view-matches').hidden=!matchView;
+ for(const t of['tables','teams','news','predict'])$('view-'+t).hidden=t!==tab;
+ if(matchView)renderMatches();
  if(tab==='tables')renderTables();if(tab==='teams')renderTeams();
  if(tab==='news')renderNews();if(tab==='predict')renderPredict();
  window.scrollTo({top:0});
 };
-$('q').oninput=renderMatches;$('teamQ').oninput=renderTeams;
-$('following').onclick=()=>{onlyStar=!onlyStar;$('following').classList.toggle('on',onlyStar);renderMatches()};
+$('q').oninput=()=>{daysShown=4;renderMatches()};$('teamQ').oninput=renderTeams;
 $('notify').onclick=async()=>{
  if(!('Notification'in window)){$('notify').textContent='Alerts not supported here';return}
  const p=await Notification.requestPermission();
