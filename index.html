@@ -28,6 +28,16 @@ h3{font-size:15px;margin:16px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}td.teamcell{text-align:left}
+table.league{font-size:11.5px;table-layout:auto}
+table.league th,table.league td{padding:4px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.league th:first-child,table.league td.teamcell{white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%}
+table.league td.teamcell img{width:13px;height:13px;object-fit:contain;vertical-align:-2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.tile b{display:block;font-size:20px}.tile span{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.suggest{display:block;width:100%;text-align:left;border-radius:12px;margin:6px 0}
+details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
+.honour{padding:3px 0;font-size:13px}.retry{display:block;margin:14px auto;padding:12px 22px;font-weight:700}
 .zone-ucl{border-left:3px solid #4da3ff}.zone-rel{border-left:3px solid var(--red)}
 .statbar{display:grid;grid-template-columns:44px 1fr 110px 1fr 44px;gap:6px;align-items:center;margin:5px 0;font-size:13px}
 .statbar .lab{text-align:center;color:var(--mut);font-size:12px}
@@ -56,7 +66,7 @@ a{color:#7db8ff}
 <header><h1>⚽ Live Scores</h1><div class="sub">All top matches · 31 competitions · times in your local timezone. <span id="updated"></span></div></header>
 <div class="bar" id="tabs">
 <button data-tab="fixtures" class="on">Fixtures</button><button data-tab="results">Results</button><button data-tab="favourite" id="favTab">Favourite</button><button data-tab="matches">Matches</button><button data-tab="tables">Tables</button>
-<button data-tab="teams" id="teamsTab">Teams</button><button data-tab="news">News</button><button data-tab="predict">Predict</button>
+<button data-tab="teams" id="teamsTab">Teams</button><button data-tab="players">Players</button><button data-tab="news">News</button><button data-tab="predict">Predict</button>
 </div>
 <div id="view-matches">
  <div class="bar" id="cats"></div>
@@ -72,6 +82,11 @@ a{color:#7db8ff}
  <div class="bar"><input id="teamQ" type="search" placeholder="Search teams in loaded matches…"></div>
  <main id="teams"></main>
 </div>
+<div id="view-players" hidden>
+ <div class="bar"><input id="playerQ" type="search" placeholder="Search a player, e.g. Osimhen…"></div>
+ <div class="bar chips" id="playerChips"></div>
+ <main id="players"><p class="mut">Type a player’s name for appearances, goals, assists, career stats and trophies won.</p></main>
+</div>
 <div id="view-news" hidden>
  <div class="bar"><select id="newsSel"></select></div>
  <div class="bar" id="newsCats"><button data-n="all" class="on">All news</button><button data-n="transfer">Transfers</button><button data-n="injury">Injuries</button></div>
@@ -81,7 +96,7 @@ a{color:#7db8ff}
  <div class="bar" id="predCats"><button data-p="all" class="on">All</button><button data-p="today">Today</button><button data-p="tomorrow">Tomorrow</button><button data-p="best">Best picks</button></div>
  <main id="predict"></main>
 </div>
-<p class="note">Star a match or heart a favourite team for kick-off, goal and full-time alerts while this page stays open (checks every 30 seconds; alerts can't arrive after you close the page). Data: ESPN. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Fixtures, Results and Favourite match the in-app views; favourites, starred matches and the prediction track record are saved on this device only, so each visitor picks their own.</p>
+<p class="note">Star a match or heart a favourite team for kick-off, goal and full-time alerts while this page stays open (checks every minute; alerts can't arrive after you close the page). Data: ESPN; career stats and trophies from Wikipedia. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Fixtures, Results and Favourite match the in-app views; favourites, starred matches and the prediction track record are saved on this device only, so each visitor picks their own.</p>
 <div id="toast"></div><button id="topBtn">↑ Top</button>
 <script>
 const COMPS=[
@@ -102,30 +117,53 @@ const byId={},bySlug={};COMPS.forEach(c=>{byId[c[3]]=c;bySlug[c[0]]=c});
 const CATS=[['all','All'],['leagues','Leagues'],['continental','Continental cups'],['domestic','Domestic cups'],['international','International']];
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let matches=new Map(),prev=new Map(),cat='all',comp='all',tab='fixtures',matchMode='fixtures',daysShown=4,newsFilter='all',predFilter='all';
-let starred=new Set(JSON.parse(localStorage.getItem('starred')||'[]'));
-let favTeams=new Map(JSON.parse(localStorage.getItem('favTeams')||'[]'));
-let summaryCache=new Map(),openId=null;
-const save=()=>{localStorage.setItem('starred',JSON.stringify([...starred]));localStorage.setItem('favTeams',JSON.stringify([...favTeams]))};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let starred=new Set(store.get('starred',[]));
+let favTeams=new Map(store.get('favTeams',[]));
+let summaryCache=new Map(),openId=null,loading=true,loadFailed=false;
+const save=()=>{store.set('starred',[...starred]);store.set('favTeams',[...favTeams])};
 function dayStr(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+async function fetchJSON(url,timeout=15000){
+ const hosts=[url];
+ if(url.includes('site.api.espn.com'))hosts.push(url.replace('site.api.espn.com','site.web.api.espn.com'));
+ else if(url.includes('site.web.api.espn.com'))hosts.push(url.replace('site.web.api.espn.com','site.api.espn.com'));
+ let lastErr;
+ for(const u of hosts){
+  try{
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
+   const r=await fetch(u,{signal:ctl.signal});clearTimeout(timer);
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   return await r.json();
+  }catch(e){lastErr=e}
+ }
+ throw lastErr||new Error('fetch failed');
+}
 async function fetchDay(date){
- const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${date}&limit=500`);
- if(!r.ok)return[];const j=await r.json();
+ const j=await fetchJSON(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=${date}&limit=500`);
  return (j.events||[]).filter(e=>{const m=/~l:(\d+)~/.exec(e.uid||'');return m&&byId[m[1]]})
   .map(e=>({...e,slug:byId[/~l:(\d+)~/.exec(e.uid)[1]][0]}));
 }
 async function fetchOffsets(range){
- const days=[],now=new Date();
- for(const i of range){const d=new Date(now);d.setDate(d.getDate()+i);days.push(dayStr(d))}
- const all=(await Promise.all(days.map(d=>fetchDay(d).catch(()=>[])))).flat();
- for(const e of all){checkAlert(e);matches.set(e.id,e)}
+ const now=new Date();let ok=0;
+ for(const i of range){
+  const d=new Date(now);d.setDate(d.getDate()+i);
+  try{for(const e of await fetchDay(dayStr(d))){checkAlert(e);matches.set(e.id,e)}ok++}catch(e){}
+ }
  $('updated').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
  renderMatches();if(tab==='teams')renderTeams();if(tab==='predict')renderPredict();
+ return ok;
 }
 async function load(initial){
- if(!initial)return fetchOffsets([-1,0]);
- await fetchOffsets([-2,-1,0,1,2,3,4,5,6]);
- // widen to the in-app window (7 days back, 14 ahead) without blocking first paint
- fetchOffsets([-7,-6,-5,-4,-3,7,8,9,10,11,12,13,14]).catch(()=>{});
+ if(!initial)return fetchOffsets([0]); // refresh: today only
+ loading=true;loadFailed=false;renderMatches();
+ const todayOk=await fetchOffsets([0]); // today first, shown immediately
+ loading=false;
+ if(!todayOk&&!matches.size){loadFailed=true;renderMatches();return}
+ renderMatches();
+ // fill the in-app window (7 back, 14 ahead) in small batches
+ const rest=[-1,1,-2,2,3,4,5,6,7,-3,-4,-5,-6,-7,8,9,10,11,12,13,14];
+ for(let i=0;i<rest.length;i+=3)await fetchOffsets(rest.slice(i,i+3));
 }
 const compsOf=e=>e.competitions?.[0]?.competitors||[];
 const homeAway=e=>{const c=compsOf(e);return[c.find(x=>x.homeAway==='home')||c[0],c.find(x=>x.homeAway==='away')||c[1]]};
@@ -179,6 +217,9 @@ function renderMatches(){
  const compIdx=e=>COMPS.findIndex(c=>c[0]===e.slug);
  list.sort((a,b)=>dir*(dayKey(a)-dayKey(b))||compIdx(a)-compIdx(b)||dir*(new Date(a.date)-new Date(b.date)));
  if(!list.length){
+  if(loading&&!matches.size){$('list').innerHTML='<p class="mut">Loading today’s matches…</p>';return}
+  if(loadFailed&&!matches.size){$('list').innerHTML='<p class="mut">Could not load matches — the scores feed may be blocked or slow on this connection.</p><button class="retry" id="retryLoad">Retry loading matches</button>';
+   $('retryLoad').onclick=()=>load(true);return}
   $('list').innerHTML='<p class="mut">'+(q||cat!=='all'||comp!=='all'
    ?`No ${matchMode} matching your search or filter in this window.`
    :matchMode==='favourite'?'No favourites yet. Tap ☆ on any fixture to star it, or heart a team in the Teams tab — their matches will appear here.'
@@ -214,8 +255,8 @@ function renderMatches(){
 }
 async function getSummary(e){
  if(summaryCache.has(e.id))return summaryCache.get(e.id);
- const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${e.slug}/summary?event=${e.id}`);
- if(!r.ok)throw new Error('summary');const j=await r.json();summaryCache.set(e.id,j);return j;
+ const j=await fetchJSON(`https://site.api.espn.com/apis/site/v2/sports/soccer/${e.slug}/summary?event=${e.id}`);
+ summaryCache.set(e.id,j);return j;
 }
 function toggleDetail(id){
  openId=openId===id?null:id;renderMatches();
@@ -295,21 +336,21 @@ async function renderTables(){
  const slug=$('tableSel').value;$('tables').innerHTML='Loading table…';
  try{
   const[st,stats]=await Promise.all([
-   fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`).then(r=>r.json()).catch(()=>null),
-   fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics`).then(r=>r.json()).catch(()=>null)]);
+   fetchJSON(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`).catch(()=>null),
+   fetchJSON(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics`).catch(()=>null)]);
   let html='';
   const groups=st?.children||[];
   let anyTable=false;
   for(const g of groups){
    const entries=g.standings?.entries||[];if(!entries.length)continue;anyTable=true;
    if(groups.length>1)html+=`<h3>${esc(g.name||'')}</h3>`;
-   html+='<table><tr><th># Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>';
+   html+='<table class="league"><tr><th># Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>';
    entries.forEach((en,i)=>{
     const sv=n=>{const x=(en.stats||[]).find(y=>y.name===n);return x?x.displayValue:'-'};
     const note=(en.note?.description||'').toLowerCase();
     const zone=/champions|promotion|playoff/.test(note)?'zone-ucl':/relegation/.test(note)?'zone-rel':'';
     const logo=en.team?.logos?.[0]?.href||'';
-    html+=`<tr class="${zone}"><td class="teamcell">${i+1}. ${logo?`<img src="${esc(logo)}" style="width:16px;height:16px;object-fit:contain;vertical-align:-3px">`:''} ${esc(en.team?.displayName||'')}</td>
+    html+=`<tr class="${zone}"><td class="teamcell">${i+1}. ${logo?`<img src="${esc(logo)}" alt="">`:''} ${esc(en.team?.displayName||'')}</td>
      <td>${sv('gamesPlayed')}</td><td>${sv('wins')}</td><td>${sv('ties')}</td><td>${sv('losses')}</td><td>${sv('pointDifferential')}</td><td><b>${sv('points')}</b></td></tr>`;
    });
    html+='</table>';
@@ -358,7 +399,7 @@ async function renderNews(){
  try{
   const url=slug==='all'?'https://site.api.espn.com/apis/site/v2/sports/soccer/all/news?limit=40'
    :`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/news?limit=40`;
-  const j=await fetch(url).then(r=>r.json());
+  const j=await fetchJSON(url);
   let arts=j.articles||[];
   if(newsFilter!=='all')arts=arts.filter(a=>((a.headline||'')+' '+(a.description||'')).toLowerCase().includes(newsFilter));
   let html=arts.map(a=>{
@@ -399,7 +440,7 @@ function renderPredict(){
  const now=new Date(),startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  let upcoming=[...matches.values()].filter(e=>e.status?.type?.state==='pre').sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,72);
  // lock picks + settle track record (this device only)
- let record=JSON.parse(localStorage.getItem('predRecord')||'{}');
+ let record=store.get('predRecord',{});
  for(const e of upcoming){if(!record[e.id]){const p=predict(e),[h,a]=homeAway(e);
   record[e.id]={hg:p.hg,ag:p.ag,home:h.team.displayName,away:a.team.displayName,date:e.date,settled:false}}}
  let settled=0,exact=0,right=0;
@@ -410,7 +451,7 @@ function renderPredict(){
   if(r.settled){settled++;if(r.hg===r.fh&&r.ag===r.fa)exact++;
    if(Math.sign(r.hg-r.ag)===Math.sign(r.fh-r.fa))right++}
  }
- localStorage.setItem('predRecord',JSON.stringify(record));
+ store.set('predRecord',record);
  const withPred=upcoming.map(e=>({e,p:predict(e)}));
  let list=withPred;
  if(predFilter==='today')list=list.filter(({e})=>new Date(e.date)<new Date(startToday.getTime()+864e5));
@@ -428,6 +469,245 @@ function renderPredict(){
    <h2>Strongest picks</h2>${strongest.map(card).join('')||'<p class="mut">No upcoming matches loaded.</p>'}
    <h2>${predFilter==='best'?'Best picks':'Predictions'}</h2>${list.map(card).join('')||'<p class="mut">No matches in this filter.</p>'}`;
 }
+/* Players */
+const POPULAR=['Victor Osimhen','Erling Haaland','Mohamed Salah','Lamine Yamal','Kylian Mbappé','Jude Bellingham','Bukayo Saka','Cole Palmer'];
+let playerSeq=0;
+function cleanWiki(s){
+ return String(s||'')
+  .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi,'').replace(/<ref[^>]*\/>/gi,'')
+  .replace(/\{\{nowrap\|([^{}]*)\}\}/gi,'$1')
+  .replace(/\{\{(?:flagicon|flag|fb|fba|visible anchor)[^{}]*\}\}/gi,'')
+  .replace(/\{\{[^{}]*\}\}/g,'')
+  .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g,'$2').replace(/\[\[([^\]]+)\]\]/g,'$1')
+  .replace(/'''?/g,'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
+  .replace(/\s+/g,' ').trim();
+}
+function wikiField(wt,name){
+ const m=new RegExp('^\\|\\s*'+name+'\\s*=\\s*(.*)$','m').exec(wt);
+ return m?cleanWiki(m[1]):'';
+}
+async function wikiPlayer(name,dobYear){
+ const api='https://en.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*';
+ let titles=[];
+ try{
+  const s=await fetchJSON(`${api}&action=query&list=search&srlimit=5&srsearch=${encodeURIComponent(name+' footballer')}`);
+  titles=(s.query?.search||[]).map(x=>x.title);
+ }catch(e){}
+ if(!titles.includes(name))titles.unshift(name);
+ for(const title of titles.slice(0,5)){
+  try{
+   const j=await fetchJSON(`${api}&action=parse&prop=wikitext&page=${encodeURIComponent(title)}`);
+   const wt=j.parse?.wikitext||'';
+   if(!/Infobox football/i.test(wt))continue;
+   const birthRaw=(/^\|\s*birth_date\s*=\s*(.*)$/m.exec(wt)||[])[1]||'';
+   const bd=/\{\{birth date(?: and age)?\|(\d{4})\|(\d{1,2})\|(\d{1,2})/i.exec(birthRaw);
+   const birth=bd?`${bd[3]}/${bd[2]}/${bd[1]}`:cleanWiki(birthRaw);
+   const by=(birth.match(/(19|20)\d{2}/)||[])[0];
+   if(dobYear&&by&&String(dobYear)!==by)continue; // namesake guard
+   const clubs=[];
+   for(let i=1;i<=20;i++){
+    const club=wikiField(wt,'clubs'+i);if(!club)continue;
+    clubs.push({years:wikiField(wt,'years'+i),club,apps:wikiField(wt,'caps'+i),goals:wikiField(wt,'goals'+i),
+     loan:/loan/i.test(club)});
+   }
+   const nationals=[];
+   for(let i=1;i<=8;i++){
+    const team=wikiField(wt,'national_team'+i)||wikiField(wt,'nationalteam'+i);if(!team)continue;
+    nationals.push({years:wikiField(wt,'national_years'+i)||wikiField(wt,'nationalyears'+i),team,
+     caps:wikiField(wt,'national_caps'+i)||wikiField(wt,'nationalcaps'+i),
+     goals:wikiField(wt,'national_goals'+i)||wikiField(wt,'nationalgoals'+i)});
+   }
+   // honours section
+   let teamHonours=[],individual=[];
+   const hm=/\n==\s*Honours\s*==([\s\S]*?)(?=\n==[^=]|\n\{\{|\s*$)/.exec(wt);
+   if(hm){
+    let group='Honours';
+    for(const line of hm[1].split('\n')){
+     const sub=/^===\s*(.+?)\s*===/.exec(line)||/^'''(.+?)'''\s*$/.exec(line.trim());
+     if(sub){group=cleanWiki(sub[1]);continue}
+     if(!/^\*/.test(line))continue;
+     const text=cleanWiki(line.replace(/^\*+\s*/,''));
+     if(!text)continue;
+     if(/individual/i.test(group))individual.push(text);
+     else if(!/runner-up|third place/i.test(text)&&!/^orders$/i.test(group))teamHonours.push({group,text});
+    }
+   }
+   return{title,birth,position:wikiField(wt,'position'),
+    currentClub:wikiField(wt,'current_club')||wikiField(wt,'currentclub'),
+    number:wikiField(wt,'club_number')||wikiField(wt,'clubnumber'),clubs,nationals,teamHonours,individual};
+  }catch(e){}
+ }
+ return null;
+}
+function collectStats(node,out){
+ out=out||{};
+ if(!node||typeof node!=='object')return out;
+ if(Array.isArray(node)){for(const x of node)collectStats(x,out);return out}
+ if(node.name&&('value'in node||'displayValue'in node)&&
+    !/^(total|average)$/i.test(node.name)){
+  const v=node.displayValue??node.value;
+  if(v!==null&&v!==undefined&&v!==''&&!(node.name in out))out[node.name]={label:node.displayName||node.label||node.name,value:v};
+ }
+ for(const k of['categories','stats','statistics','splits','seasonTypes','entries'])
+  if(node[k])collectStats(node[k],out);
+ return out;
+}
+const STAT_LABELS={appearances:'Appearances',starts:'Starts',totalGoals:'Goals',goals:'Goals',goalAssists:'Assists',assists:'Assists',
+ minutes:'Minutes',totalShots:'Shots',shotsOnTarget:'Shots on target',totalPasses:'Passes',accuratePasses:'Accurate passes',
+ passAccuracy:'Pass accuracy',touches:'Touches',totalTackles:'Tackles',interceptions:'Interceptions',clearances:'Clearances',
+ duelsWon:'Duels won',bigChancesCreated:'Big chances created',foulsCommitted:'Fouls',foulsSuffered:'Fouled',
+ yellowCards:'Yellow cards',redCards:'Red cards',saves:'Saves',goalsConceded:'Goals conceded',cleanSheets:'Clean sheets',cleanSheet:'Clean sheets',bigChanceCreated:'Big chances created',passPct:'Pass accuracy',effectiveClearance:'Clearances',
+ penaltiesScored:'Penalties scored',offsides:'Offsides'};
+async function espnPlayerStats(id,preferredSlug){
+ const domestic=['eng.1','esp.1','ita.1','ger.1','fra.1','tur.1','ned.1','por.1','sco.1','bel.1','usa.1','mex.1','bra.1'];
+ const slugs=[...new Set([preferredSlug,...domestic,'uefa.champions','uefa.europa'].filter(x=>x&&bySlug[x]))];
+ const thisYear=new Date().getFullYear();
+ const results=await Promise.all(slugs.map(async slug=>{
+  try{
+   const log=await fetchJSON(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/athletes/${id}/statisticslog`,10000);
+   const entry=(log.entries||[])[0];if(!entry)return null;
+   const seasonYear=parseInt((/seasons\/(\d{4})/.exec(entry.season?.$ref||'')||[])[1]);
+   if(seasonYear&&seasonYear<thisYear-1)return null; // stale league from a past club
+   const ref=entry.statistics?.find(x=>x.type==='total')?.statistics?.$ref;
+   if(!ref)return null;
+   const j=await fetchJSON(ref.replace('http://','https://'),10000);
+   const stats=collectStats(j);
+   if(!(stats.appearances||stats.totalGoals||stats.goals))return null;
+   return{slug,stats,apps:parseInt(stats.appearances?.value)||0};
+  }catch(e){return null}
+ }));
+ const found=results.filter(Boolean);
+ if(!found.length)return[];
+ const primary=found.find(f=>f.slug===preferredSlug&&domestic.includes(f.slug))
+  ||[...found].filter(f=>domestic.includes(f.slug)).sort((a,b)=>b.apps-a.apps)[0]
+  ||found[0];
+ const others=found.filter(f=>f!==primary).sort((a,b)=>b.apps-a.apps).slice(0,2);
+ return[primary,...others];
+}
+async function espnRecentMatches(id,slug){
+ if(!slug)return[];
+ try{
+  const j=await fetchJSON(`https://site.web.api.espn.com/apis/common/v3/sports/soccer/${slug}/athletes/${id}/gamelog?region=us&lang=en&contentorigin=espn`,10000);
+  const names=j.names||[],events=j.events||{},rows=[];
+  for(const st of j.seasonTypes||[])for(const cat of st.categories||[])for(const ev of cat.events||[]){
+   const meta=events[ev.eventId]||{};
+   const stat={};(ev.stats||[]).forEach((v,i)=>stat[names[i]]=v);
+   rows.push({date:meta.gameDate||ev.gameDate,opp:meta.opponent?.displayName||meta.opponent?.name||'',
+    result:meta.gameResult||'',score:meta.score||'',goals:stat.totalGoals??stat.goals,assists:stat.goalAssists??stat.assists,
+    shots:stat.totalShots??stat.shots});
+  }
+  return rows.filter(r=>r.date).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+ }catch(e){return[]}
+}
+async function searchPlayers(q){
+ const j=await fetchJSON(`https://site.web.api.espn.com/apis/search/v2?query=${encodeURIComponent(q)}&limit=20&type=player&region=us&lang=en`);
+ const out=[];
+ const walk=n=>{
+  if(!n||typeof n!=='object')return;
+  if(Array.isArray(n)){n.forEach(walk);return}
+  const link=(typeof n.link?.web==='string'?n.link.web:n.link?.web?.href)||n.links?.web?.href||'';
+  const uid=n.uid||'';
+  const id=(/~a:(\d+)/.exec(uid)||[])[1]||(/\/player\/_\/id\/(\d+)/.exec(link)||[])[1]||(n.type==='player'?n.id:null);
+  const isSoccer=/soccer/i.test(JSON.stringify([n.sport,n.league,n.defaultLeagueSlug,link,uid]))||/s:600/.test(uid);
+  if(id&&(n.displayName||n.name)&&(isSoccer||/soccer/.test(link)))
+   out.push({id:String(id),name:n.displayName||n.name,sub:n.subtitle||n.description||'',
+    slug:n.defaultLeagueSlug||n.league?.slug||'',img:n.image?.default||n.image?.href||''});
+  Object.values(n).forEach(walk);
+ };
+ walk(j.results||j);
+ const seen=new Set();
+ return out.filter(p=>!seen.has(p.id)&&seen.add(p.id)).slice(0,8);
+}
+function statPick(stats,names){
+ for(const n of names)if(stats[n])return stats[n].value;
+ return '—';
+}
+async function showPlayer(p){
+ const seq=++playerSeq;
+ $('players').innerHTML=`<p class="mut">Loading ${esc(p.name)}…</p>`;
+ const [found,wikiGuess]=await Promise.all([
+  espnPlayerStats(p.id,p.slug).catch(()=>[]),
+  wikiPlayer(p.name,null).catch(()=>null)]);
+ if(seq!==playerSeq)return;
+ const primary=found[0],stats=primary?.stats||{};
+ const recent=primary?await espnRecentMatches(p.id,primary.slug):[];
+ if(seq!==playerSeq)return;
+ const wiki=wikiGuess;
+ const isGK=/goalkeeper/i.test(wiki?.position||p.sub||'')||!!stats.saves;
+ let html=`<div class="match"><h2 style="font-size:20px;color:var(--txt);text-transform:none;margin:4px 0">${esc(p.name)}</h2>
+  <div class="mut">${esc([wiki?.currentClub,p.sub,wiki?.position,wiki?.number?'#'+wiki.number:''].filter(Boolean).join(' · '))}</div>
+  ${wiki?.birth?`<div class="small">Born ${esc(wiki.birth)}</div>`:''}
+  <div class="tiles">
+   <div class="tile"><b>${esc(statPick(stats,['appearances']))}</b><span>Apps</span></div>
+   <div class="tile"><b>${esc(isGK?statPick(stats,['cleanSheets']):statPick(stats,['totalGoals','goals']))}</b><span>${isGK?'Clean sheets':'Goals'}</span></div>
+   <div class="tile"><b>${esc(isGK?statPick(stats,['saves']):statPick(stats,['goalAssists','assists']))}</b><span>${isGK?'Saves':'Assists'}</span></div>
+   <div class="tile"><b>${esc(statPick(stats,['minutes']))}</b><span>Minutes</span></div>
+  </div>`;
+ if(primary){
+  html+=`<div class="small">This season · ${esc(bySlug[primary.slug]?.[1]||primary.slug)} (ESPN)</div>`;
+  const shown=new Set(['appearances','totalGoals','goals','goalAssists','assists','minutes','cleanSheets','saves']);
+  const rows=Object.entries(stats).filter(([k])=>STAT_LABELS[k]&&!shown.has(k))
+   .map(([k,v])=>`<div class="player"><span>${esc(STAT_LABELS[k])}</span><b>${esc(v.value)}</b></div>`).join('');
+  if(rows)html+=rows;
+ }else html+='<p class="mut">Season stats not available from ESPN for this player yet.</p>';
+ if(found.length>1){
+  html+='<h3>Other competitions this season</h3>'+found.slice(1).map(f=>
+   `<div class="player"><span>${esc(bySlug[f.slug]?.[1]||f.slug)}</span><span>${esc(statPick(f.stats,['appearances']))} apps · ${esc(statPick(f.stats,['totalGoals','goals']))} goals · ${esc(statPick(f.stats,['goalAssists','assists']))} assists</span></div>`).join('');
+ }
+ if(recent.length){
+  html+='<h3>Recent matches</h3>'+recent.map(r=>
+   `<div class="player"><span>${new Date(r.date).toLocaleDateString([], {day:'numeric',month:'short'})} · ${esc(r.opp)} ${esc(r.score)}</span>
+    <span>${r.goals!=null?esc(r.goals)+'G':''} ${r.assists!=null?esc(r.assists)+'A':''} ${r.shots!=null?esc(r.shots)+' shots':''}</span></div>`).join('');
+ }
+ html+='</div>';
+ if(wiki&&(wiki.clubs.length||wiki.teamHonours.length)){
+  const totApps=wiki.clubs.reduce((s,c)=>s+(parseInt(c.apps)||0),0);
+  const totGoals=wiki.clubs.reduce((s,c)=>s+(parseInt(c.goals)||0),0);
+  html+='<div class="match"><h3>Career stats (league)</h3>'+
+   wiki.clubs.map(c=>`<div class="player"><span>${esc(c.years)} · ${esc(c.club)}</span><span>${esc(c.apps||'—')} apps · ${esc(c.goals||'—')} goals</span></div>`).join('')+
+   `<div class="player"><b>Total</b><b>${totApps} apps · ${totGoals} goals</b></div>`;
+  const senior=wiki.nationals.filter(n=>!/\bU-?\d{2}\b/.test(n.team));
+  const nationals=senior.length?senior:wiki.nationals;
+  if(nationals.length)html+='<h3>National team</h3>'+nationals.map(n=>
+   `<div class="player"><span>${esc(n.years)} · ${esc(n.team)}</span><span>${esc(n.caps||'—')} caps · ${esc(n.goals||'—')} goals</span></div>`).join('');
+  if(wiki.teamHonours.length){
+   const trophyCount=wiki.teamHonours.reduce((n,h)=>n+Math.max(1,(h.text.match(/\d{4}(?:–\d{2})?/g)||[]).length),0);
+   html+=`<h3>Trophies won (${trophyCount})</h3>`;
+   let lastGroup='';
+   for(const h of wiki.teamHonours){
+    if(h.group!==lastGroup){html+=`<div class="small" style="margin-top:8px"><b>${esc(h.group)}</b></div>`;lastGroup=h.group}
+    html+=`<div class="honour">🏆 ${esc(h.text)}</div>`;
+   }
+  }
+  if(wiki.individual.length)
+   html+=`<details><summary>Individual honours (${wiki.individual.length})</summary>`+
+    wiki.individual.map(t=>`<div class="honour">⭐ ${esc(t)}</div>`).join('')+'</details>';
+  html+=`<p class="small">Career and trophies: Wikipedia (${esc(wiki.title)}).</p></div>`;
+ }else{
+  html+='<div class="match"><p class="mut">Career stats and trophies not available yet for this player — no verified Wikipedia match, so nothing is guessed.</p></div>';
+ }
+ $('players').innerHTML=html;
+}
+let playerTimer=null;
+async function playerSearch(q){
+ const seq=++playerSeq;
+ if(q.trim().length<3)return;
+ $('players').innerHTML='<p class="mut">Searching players…</p>';
+ try{
+  const results=await searchPlayers(q.trim());
+  if(seq!==playerSeq)return;
+  if(!results.length){$('players').innerHTML='<p class="mut">No footballer found with that name. Check the spelling.</p>';return}
+  $('players').innerHTML='<h2>Players</h2>'+results.map((p,i)=>
+   `<button class="suggest" data-player="${i}"><b>${esc(p.name)}</b>${p.sub?` <span class="small">${esc(p.sub)}</span>`:''}</button>`).join('');
+  document.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>showPlayer(results[+b.dataset.player]));
+  if(results.length===1)showPlayer(results[0]);
+ }catch(e){
+  if(seq===playerSeq)$('players').innerHTML='<p class="mut">Player search could not load. Check your connection and try again.</p>';
+ }
+}
+$('playerChips').innerHTML=POPULAR.map(n=>`<button data-chip="${esc(n)}">${esc(n.split(' ').slice(-1)[0])}</button>`).join('');
+$('playerChips').onclick=e=>{if(!e.target.dataset.chip)return;$('playerQ').value=e.target.dataset.chip;playerSearch(e.target.dataset.chip)};
+$('playerQ').oninput=()=>{clearTimeout(playerTimer);playerTimer=setTimeout(()=>playerSearch($('playerQ').value),450)};
 /* wiring */
 $('cats').innerHTML=CATS.map(([k,n])=>`<button data-k="${k}" class="${k==='all'?'on':''}">${n}</button>`).join('');
 $('cats').onclick=e=>{if(!e.target.dataset.k)return;cat=e.target.dataset.k;
@@ -448,7 +728,7 @@ $('tabs').onclick=e=>{
  const matchView=['fixtures','results','favourite','matches'].includes(tab);
  if(matchView){matchMode=tab;daysShown=4}
  $('view-matches').hidden=!matchView;
- for(const t of['tables','teams','news','predict'])$('view-'+t).hidden=t!==tab;
+ for(const t of['tables','teams','players','news','predict'])$('view-'+t).hidden=t!==tab;
  if(matchView)renderMatches();
  if(tab==='tables')renderTables();if(tab==='teams')renderTeams();
  if(tab==='news')renderNews();if(tab==='predict')renderPredict();
@@ -464,5 +744,5 @@ if('Notification'in window&&Notification.permission==='granted')$('notify').text
 addEventListener('scroll',()=>{$('topBtn').style.display=scrollY>700?'block':'none'},{passive:true});
 $('topBtn').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 load(true).catch(()=>$('list').textContent='Could not load scores. Check your connection and refresh.');
-setInterval(()=>{summaryCache.clear();load(false).catch(()=>{})},30000);
+setInterval(()=>{summaryCache.clear();load(false).catch(()=>{})},60000);
 </script></body></html>
