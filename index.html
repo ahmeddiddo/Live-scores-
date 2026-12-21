@@ -55,7 +55,6 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
 .pred{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
 .probbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:8px 0;background:#22304d}
 .probbar div:nth-child(1){background:var(--acc)}.probbar div:nth-child(2){background:#5b6b87}.probbar div:nth-child(3){background:#4da3ff}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:788px;margin:auto;background:#12351f;border:1px solid var(--acc);border-radius:14px;padding:14px;display:none;z-index:20}
 #topBtn{position:fixed;right:16px;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:19;background:var(--acc);color:#06220f;font-weight:800;border:0;border-radius:999px;padding:12px 16px;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .modehead{max-width:820px;margin:auto;padding:10px 16px 0}.modehead h2{font-size:20px;color:var(--txt);text-transform:none;letter-spacing:0;margin:6px 0 2px}
 .favsummary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14px}
@@ -71,7 +70,6 @@ a{color:#7db8ff}
 <div id="view-matches">
  <div class="bar" id="cats"></div>
  <div class="bar"><select id="compSel"></select><input id="q" type="search" placeholder="Search a team…"></div>
- <div class="bar"><button id="notify">🔔 Enable goal alerts</button></div>
  <div class="modehead"><h2 id="modeTitle">Fixtures</h2><div class="mut" id="modeHint">Live and upcoming top matches, next 14 days. Tap a match for line-ups, form and head-to-head.</div></div>
  <main id="list">Loading scores…</main>
 </div>
@@ -96,8 +94,8 @@ a{color:#7db8ff}
  <div class="bar" id="predCats"><button data-p="all" class="on">All</button><button data-p="today">Today</button><button data-p="tomorrow">Tomorrow</button><button data-p="best">Best picks</button></div>
  <main id="predict"></main>
 </div>
-<p class="note">Star a match or heart a favourite team for kick-off, goal and full-time alerts while this page stays open (checks every minute; alerts can't arrive after you close the page). Data: ESPN; career stats and trophies from Wikipedia. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Fixtures, Results and Favourite match the in-app views; favourites, starred matches and the prediction track record are saved on this device only, so each visitor picks their own.</p>
-<div id="toast"></div><button id="topBtn">↑ Top</button>
+<p class="note">Star a match or heart a favourite team to find them quickly in Favourite. Data: ESPN; career stats and trophies from Wikipedia. Player ratings are calculated from real match stats — ESPN doesn't publish ratings or xG, so xG isn't shown. Fixtures, Results and Favourite match the in-app views; favourites, starred matches and the prediction track record are saved on this device only, so each visitor picks their own.</p>
+<button id="topBtn">↑ Top</button>
 <script>
 const COMPS=[
 ['eng.1','Premier League','leagues',700],['esp.1','La Liga','leagues',740],['ita.1','Serie A','leagues',730],
@@ -116,7 +114,7 @@ const COMPS=[
 const byId={},bySlug={};COMPS.forEach(c=>{byId[c[3]]=c;bySlug[c[0]]=c});
 const CATS=[['all','All'],['leagues','Leagues'],['continental','Continental cups'],['domestic','Domestic cups'],['international','International']];
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-let matches=new Map(),prev=new Map(),cat='all',comp='all',tab='fixtures',matchMode='fixtures',daysShown=4,newsFilter='all',predFilter='all';
+let matches=new Map(),cat='all',comp='all',tab='fixtures',matchMode='fixtures',daysShown=4,newsFilter='all',predFilter='all';
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let starred=new Set(store.get('starred',[]));
@@ -148,7 +146,7 @@ async function fetchOffsets(range){
  const now=new Date();let ok=0;
  for(const i of range){
   const d=new Date(now);d.setDate(d.getDate()+i);
-  try{for(const e of await fetchDay(dayStr(d))){checkAlert(e);matches.set(e.id,e)}ok++}catch(e){}
+  try{for(const e of await fetchDay(dayStr(d))){matches.set(e.id,e)}ok++}catch(e){}
  }
  $('updated').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
  renderMatches();if(tab==='teams')renderTeams();if(tab==='predict')renderPredict();
@@ -167,25 +165,6 @@ async function load(initial){
 }
 const compsOf=e=>e.competitions?.[0]?.competitors||[];
 const homeAway=e=>{const c=compsOf(e);return[c.find(x=>x.homeAway==='home')||c[0],c.find(x=>x.homeAway==='away')||c[1]]};
-function snapshot(e){const[h,a]=homeAway(e);return{state:e.status?.type?.state,detail:e.status?.type?.shortDetail,score:`${h?.score??0}-${a?.score??0}`}}
-function checkAlert(e){
- const s=snapshot(e),p=prev.get(e.id);prev.set(e.id,s);
- if(!p)return;
- const[h,a]=homeAway(e);
- const isFav=favTeams.has(h?.team?.id)||favTeams.has(a?.team?.id);
- if(!starred.has(e.id)&&!isFav)return;
- let msg=null;const sc=s.score.replace('-','–');
- if(s.score!==p.score&&s.state!=='pre')msg=`⚽ GOAL — ${h.team.displayName} ${sc} ${a.team.displayName} (${s.detail||''})`;
- else if(p.state==='pre'&&s.state==='in')msg=`▶️ Kick-off — ${h.team.displayName} v ${a.team.displayName}`;
- else if(p.state==='in'&&s.state==='post')msg=`🏁 Full time — ${h.team.displayName} ${sc} ${a.team.displayName}`;
- else if(s.detail==='HT'&&p.detail!=='HT')msg=`⏸ Half-time — ${h.team.displayName} ${sc} ${a.team.displayName}`;
- if(msg)alertUser(msg);
-}
-function alertUser(msg){
- const t=$('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',8000);
- if(navigator.vibrate)navigator.vibrate([120,60,120]);
- if('Notification'in window&&Notification.permission==='granted')new Notification('Live Scores',{body:msg});
-}
 function teamRow(x,st){
  if(!x)return'';
  const logo=x.team?.logos?.[0]?.href||x.team?.logo||'';
@@ -227,7 +206,7 @@ function renderMatches(){
    :matchMode==='fixtures'?'No upcoming fixtures in the next two weeks.'
    :'No matches found in this window.')+'</p>';return}
  let html='',lastDay='',lastComp='',dayCount=0,truncated=false;
- if(matchMode==='favourite')html+=`<div class="favsummary">⭐ ${starred.size} starred match${starred.size===1?'':'es'} · ♥ ${favTeams.size} favourite team${favTeams.size===1?'':'s'}${favTeams.size?': '+[...favTeams.values()].map(esc).join(', '):''}<div class="small">Kick-off, goal and full-time alerts fire for these while this page is open.</div></div>`;
+ if(matchMode==='favourite')html+=`<div class="favsummary">⭐ ${starred.size} starred match${starred.size===1?'':'es'} · ♥ ${favTeams.size} favourite team${favTeams.size===1?'':'s'}${favTeams.size?': '+[...favTeams.values()].map(esc).join(', '):''}</div>`;
  for(const e of list){
   const d=new Date(e.date),day=d.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
   if(day!==lastDay){
@@ -375,7 +354,7 @@ function allTeams(){
 function renderTeams(){
  const q=$('teamQ').value.trim().toLowerCase(),teams=allTeams();
  let html='<h2>Favourite teams</h2>';
- if(!favTeams.size)html+='<p class="mut">No favourites yet — heart a team below. Favourites get kick-off, goal and full-time alerts while this page is open.</p>';
+ if(!favTeams.size)html+='<p class="mut">No favourites yet — heart a team below.</p>';
  for(const[id,name]of favTeams){
   const games=[...matches.values()].filter(e=>compsOf(e).some(c=>c.team?.id===id)).sort((a,b)=>new Date(a.date)-new Date(b.date));
   const next=games.find(e=>e.status?.type?.state!=='post'),last=[...games].reverse().find(e=>e.status?.type?.state==='post');
@@ -735,12 +714,6 @@ $('tabs').onclick=e=>{
  window.scrollTo({top:0});
 };
 $('q').oninput=()=>{daysShown=4;renderMatches()};$('teamQ').oninput=renderTeams;
-$('notify').onclick=async()=>{
- if(!('Notification'in window)){$('notify').textContent='Alerts not supported here';return}
- const p=await Notification.requestPermission();
- $('notify').textContent=p==='granted'?'🔔 Goal alerts on':'🔔 Alerts blocked in browser settings';
-};
-if('Notification'in window&&Notification.permission==='granted')$('notify').textContent='🔔 Goal alerts on';
 addEventListener('scroll',()=>{$('topBtn').style.display=scrollY>700?'block':'none'},{passive:true});
 $('topBtn').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 load(true).catch(()=>$('list').textContent='Could not load scores. Check your connection and refresh.');
